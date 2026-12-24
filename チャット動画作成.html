@@ -1,0 +1,3328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>3D Chat Loop Studio v9</title>
+  <style>
+    /* =========================================================================
+       1. Design Tokens & Color Themes (Zero External Dependencies)
+       ========================================================================= */
+    :root {
+      --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Studio Chrome */
+      --studio-bg: #07090f;
+      --panel-bg: rgba(15, 20, 32, 0.90);
+      --card-bg: rgba(10, 14, 24, 0.80);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.18);
+      --indigo: #6366f1;
+      --emerald: #10b981;
+
+      /* Stage Theme 1: ミッドナイト (Default) */
+      --bg-top: #050811;
+      --bg-mid: #0c1528;
+      --bg-bot: #03050a;
+      --left-bg: rgba(28, 36, 52, 0.92);
+      --left-solid: #1c2434;
+      --left-border: rgba(255, 255, 255, 0.11);
+      --left-text: #eaf0f8;
+      --right-bg: rgba(194, 88, 44, 0.92);
+      --right-solid: #c2582c;
+      --right-border: rgba(253, 178, 138, 0.34);
+      --right-text: #fff9f5;
+      --accent-glow: rgba(234, 114, 62, 0.14);
+      --accent-ring: rgba(249, 115, 22, 0.58);
+      --meta-color: rgba(182, 200, 228, 0.52);
+    }
+
+    /* Stage Theme 2: テラコッタ */
+    [data-theme="terracotta"] {
+      --bg-top: #120f0d;
+      --bg-mid: #211a16;
+      --bg-bot: #0a0807;
+      --left-bg: rgba(44, 38, 35, 0.92);
+      --left-solid: #2c2623;
+      --left-border: rgba(245, 236, 226, 0.12);
+      --left-text: #f4eee8;
+      --right-bg: rgba(236, 228, 218, 0.95);
+      --right-solid: #ece4da;
+      --right-border: rgba(255, 250, 244, 0.45);
+      --right-text: #1c1613;
+      --accent-glow: rgba(214, 130, 88, 0.14);
+      --accent-ring: rgba(217, 119, 87, 0.58);
+      --meta-color: rgba(224, 210, 196, 0.52);
+    }
+
+    /* Stage Theme 3: モノクロ */
+    [data-theme="mono"] {
+      --bg-top: #040405;
+      --bg-mid: #111114;
+      --bg-bot: #020203;
+      --left-bg: rgba(26, 26, 30, 0.92);
+      --left-solid: #1a1a1e;
+      --left-border: rgba(255, 255, 255, 0.13);
+      --left-text: #e6e6ea;
+      --right-bg: rgba(238, 238, 242, 0.95);
+      --right-solid: #eeeef2;
+      --right-border: rgba(255, 255, 255, 0.45);
+      --right-text: #0f0f12;
+      --accent-glow: rgba(255, 255, 255, 0.07);
+      --accent-ring: rgba(255, 255, 255, 0.48);
+      --meta-color: rgba(202, 202, 210, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background-color: var(--studio-bg);
+      color: var(--text-main);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    /* Layout */
+    .main-layout {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    @media (min-width: 1024px) {
+      .main-layout {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 32px;
+        padding: 24px 20px;
+      }
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    @media (min-width: 1024px) {
+      .stage-col {
+        width: auto;
+        position: sticky;
+        top: 20px;
+      }
+    }
+
+    /* 9:16 Vertical Phone Stage */
+    .stage-wrapper {
+      position: relative;
+      height: min(82vh, 700px);
+      width: calc(min(82vh, 700px) * 9 / 16);
+      max-width: 92vw;
+      aspect-ratio: 9 / 16;
+      border-radius: 30px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, var(--bg-mid) 0%, var(--bg-top) 62%, var(--bg-bot) 100%);
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.09),
+        inset 0 0 46px rgba(0, 0, 0, 0.72);
+      user-select: none;
+      transition: border-radius 0.25s ease, box-shadow 0.25s ease;
+    }
+    @media (max-width: 640px) {
+      .stage-wrapper {
+        width: min(350px, 92vw);
+        height: auto;
+      }
+    }
+
+    /* Pure 9:16 Recording Mode */
+    body.record-mode {
+      background: #000000;
+      overflow: hidden;
+    }
+    body.record-mode .studio-chrome {
+      display: none !important;
+    }
+    body.record-mode .main-layout {
+      padding: 0 !important;
+      margin: 0 !important;
+      max-width: none !important;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.record-mode .stage-col {
+      position: static;
+      width: auto;
+      gap: 0;
+    }
+    body.record-mode .stage-wrapper {
+      height: min(100dvh, calc(100vw * 16 / 9));
+      width: min(100vw, calc(100dvh * 9 / 16));
+      max-width: 100vw;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .record-exit-zone {
+      display: none;
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 60;
+      padding: 8px 14px;
+      border-radius: 9999px;
+      background: rgba(0, 0, 0, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      opacity: 0.06;
+      transition: opacity 0.25s ease;
+    }
+    body.record-mode .record-exit-zone {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    body.record-mode .record-exit-zone:hover,
+    body.record-mode .record-exit-zone:active {
+      opacity: 0.95;
+    }
+
+    /* Subtle Nocturnal Vignette */
+    .stage-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 48%, transparent 40%, rgba(0, 0, 0, 0.68) 100%),
+        radial-gradient(circle at 50% 50%, var(--accent-glow) 0%, transparent 58%);
+      z-index: 2;
+    }
+
+    /* =========================================================================
+       2. Hook Animations & NEW 🟢相手:〇〇 Partner Pill
+       ========================================================================= */
+    .vibe-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 11;
+      background: rgba(3, 5, 10, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.50s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .vibe-backdrop.active { opacity: 1; }
+
+    .title-bar-wrap {
+      position: absolute;
+      top: 9.5%;
+      left: 0;
+      right: 0;
+      z-index: 13;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 0 16px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(1);
+      will-change: transform, opacity, filter;
+    }
+    .title-bar-wrap.pre-drop {
+      opacity: 0;
+      transform: translate3d(0, -140px, 0) scale(0.90);
+      transition: none;
+    }
+    .title-bar-wrap.center-landed {
+      opacity: 1;
+      transform: translate3d(0, var(--center-drop-y, 215px), 0) scale(1.18);
+      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+    }
+    .title-bar-wrap.docked {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform 0.58s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.40s ease, filter 0.90s ease;
+    }
+    .title-bar-wrap.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: opacity 0.45s ease, filter 0.90s ease;
+    }
+    .title-bar-wrap.is-blurred {
+      filter: blur(14px);
+      opacity: 0.16;
+    }
+
+    @keyframes heavyPhoneShake {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      3%  { transform: translate3d(-5px, 2px, 0) rotate(-1.0deg); }
+      6%  { transform: translate3d(5px, -2px, 0) rotate(1.0deg); }
+      9%  { transform: translate3d(-4.5px, -1.5px, 0) rotate(-0.8deg); }
+      12% { transform: translate3d(4.5px, 1.5px, 0) rotate(0.8deg); }
+      15% { transform: translate3d(-4px, 1px, 0) rotate(-0.6deg); }
+      18% { transform: translate3d(3.5px, -1px, 0) rotate(0.6deg); }
+      21% { transform: translate3d(-2.5px, 1px, 0) rotate(-0.4deg); }
+      24%, 44% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      47% { transform: translate3d(-5.5px, -2px, 0) rotate(-1.1deg); }
+      50% { transform: translate3d(5.5px, 2px, 0) rotate(1.1deg); }
+      53% { transform: translate3d(-4.5px, 1.5px, 0) rotate(-0.8deg); }
+      56% { transform: translate3d(4.5px, -1.5px, 0) rotate(0.8deg); }
+      59% { transform: translate3d(-3.5px, -1px, 0) rotate(-0.6deg); }
+      62% { transform: translate3d(3px, 1px, 0) rotate(0.5deg); }
+      66% { transform: translate3d(-2px, -0.5px, 0) rotate(-0.3deg); }
+      70% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    }
+
+    .title-card-shell {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 92%;
+    }
+    .title-card-shell.shaking {
+      animation: heavyPhoneShake 0.92s linear both;
+    }
+
+    .vibe-pulse-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 12px;
+      border: 1.5px solid var(--accent-ring);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @keyframes ringPulse {
+      0% { opacity: 0.85; transform: scale(0.98); }
+      100% { opacity: 0; transform: scale(1.24, 1.55); }
+    }
+    .title-card-shell.shaking .vibe-pulse-ring.ring-1 {
+      animation: ringPulse 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.02s both;
+    }
+    .title-card-shell.shaking .vibe-pulse-ring.ring-2 {
+      animation: ringPulse 0.60s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+    }
+
+    .title-bar-inner {
+      text-align: center;
+      background: rgba(8, 11, 18, 0.84);
+      border-left: 3px solid #f97316;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-right: 1px solid rgba(255, 255, 255, 0.10);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      padding: 8px 14px;
+      border-radius: 5px 10px 10px 5px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62);
+    }
+
+    /* NEW: High-Contrast 🟢相手:〇〇 Partner Status Pill */
+    .partner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: rgba(12, 18, 30, 0.84);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), 0 0 12px rgba(16, 185, 129, 0.12);
+      font-size: 11px;
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.38s ease, transform 0.38s ease;
+    }
+    .partner-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .partner-dot-wrap {
+      position: relative;
+      width: 9px;
+      height: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .partner-dot-core {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.95);
+    }
+    .partner-dot-radar {
+      position: absolute;
+      inset: -2px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(74, 222, 128, 0.85);
+      animation: onlineRadar 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    @keyframes onlineRadar {
+      0%   { transform: scale(0.8); opacity: 0.9; }
+      75%  { transform: scale(1.9); opacity: 0; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .partner-label {
+      color: #86efac;
+      font-weight: 700;
+      font-size: 10.5px;
+      margin-right: 1px;
+    }
+    .partner-name {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Lock Screen */
+    .lock-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(circle at 50% 24%, rgba(56, 86, 148, 0.30) 0%, transparent 58%),
+        linear-gradient(180deg, rgba(8, 12, 22, 0.97) 0%, rgba(4, 6, 12, 0.99) 100%);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1);
+      filter: blur(0px);
+      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lock-screen.active { opacity: 1; transform: scale(1); filter: blur(0px); }
+    .lock-screen.exiting { opacity: 0; transform: scale(1.08); filter: blur(10px); }
+    .lock-clock-wrap {
+      margin-top: 17%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .lock-date { font-size: 13px; font-weight: 500; letter-spacing: 0.06em; color: rgba(226, 232, 240, 0.80); }
+    .lock-time {
+      font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em;
+      color: #f8fafc; margin-top: 2px; text-shadow: 0 6px 26px rgba(0, 0, 0, 0.55);
+    }
+    .lock-notif {
+      width: 88%; margin-top: 26px; padding: 12px 14px; border-radius: 18px;
+      background: rgba(24, 30, 44, 0.88); border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62);
+      display: flex; align-items: center; gap: 11px;
+      opacity: 0; transform: translateY(-28px) scale(0.95);
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.18, 1.18, 0.32, 1);
+    }
+    .lock-notif.dropped { opacity: 1; transform: translateY(0) scale(1); }
+    .lock-notif-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(145deg, #334155, #1e293b); border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex; align-items: center; justify-content: center; color: #e2e8f0;
+    }
+    .lock-notif-body { flex: 1; min-width: 0; }
+    .lock-notif-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .lock-notif-sender { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lock-notif-now { font-size: 10px; color: #94a3b8; flex-shrink: 0; }
+    .lock-notif-preview { font-size: 12px; color: rgba(226, 232, 240, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    /* =========================================================================
+       3. 3D Chat Viewport & Bubbles
+       ========================================================================= */
+    .chat-viewport {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      perspective: 920px;
+      perspective-origin: 50% 54%;
+      overflow: hidden;
+      transition: filter 1.0s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 1.0s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 1.0s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: filter, opacity, transform;
+    }
+    .chat-viewport.is-blurred {
+      filter: blur(14px);
+      opacity: 0.24;
+      transform: scale(0.94);
+    }
+
+    .chat-mask {
+      position: absolute;
+      inset: 0;
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0,0,0,0.05) 18%,
+        rgba(0,0,0,0.85) 28%,
+        #000 36%,
+        #000 84%,
+        rgba(0,0,0,0.32) 94%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0,0,0,0.05) 18%,
+        rgba(0,0,0,0.85) 28%,
+        #000 36%,
+        #000 84%,
+        rgba(0,0,0,0.32) 94%,
+        transparent 100%
+      );
+      transform-style: preserve-3d;
+    }
+
+    .chat-plane {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .chat-track {
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      padding: 0 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 17px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 7px;
+      width: 100%;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+    .msg-row.left { justify-content: flex-start; transform-origin: 26% 50%; }
+    .msg-row.right { justify-content: flex-end; transform-origin: 74% 50%; }
+
+    .bubble {
+      position: relative;
+      max-width: 68%;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      line-height: 1.50;
+      letter-spacing: 0.02em;
+      font-weight: 500;
+      border-radius: 18px;
+      word-break: break-word;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transform-style: preserve-3d;
+      will-change: transform, box-shadow;
+    }
+    .msg-row.left .bubble {
+      background: var(--left-bg);
+      border: 1px solid var(--left-border);
+      color: var(--left-text);
+      border-bottom-left-radius: 5px;
+    }
+    .msg-row.right .bubble {
+      background: var(--right-bg);
+      border: 1px solid var(--right-border);
+      color: var(--right-text);
+      border-bottom-right-radius: 5px;
+    }
+
+    .bubble-tail {
+      position: absolute;
+      bottom: 6px;
+      width: 10px;
+      height: 12px;
+      pointer-events: none;
+    }
+    .msg-row.left .bubble-tail { left: -8px; fill: var(--left-solid); }
+    .msg-row.right .bubble-tail { right: -8px; fill: var(--right-solid); transform: scaleX(-1); }
+
+    .msg-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      font-size: 8.5px;
+      line-height: 1.25;
+      color: var(--meta-color);
+      margin-bottom: 2px;
+      flex-shrink: 0;
+    }
+    .msg-row.left .msg-meta { align-items: flex-start; }
+    .read-tag { opacity: 0; transition: opacity 0.32s ease; }
+    .read-tag.visible { opacity: 1; }
+
+    /* =========================================================================
+       4. Ending, OLED Screen-Off & Overlays
+       ========================================================================= */
+    .finale-curtain {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 7;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .finale-curtain.dim { opacity: 0.62; }
+    .finale-curtain.deep { opacity: 0.96; }
+    .finale-curtain.screen-off {
+      opacity: 1;
+      z-index: 15;
+      transition: opacity 0.14s cubic-bezier(0.4, 0, 1, 1);
+    }
+    .finale-curtain.screen-off-under {
+      opacity: 1;
+      z-index: 8;
+      transition: opacity 0.14s cubic-bezier(0.4, 0, 1, 1);
+    }
+
+    .oled-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 16;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    .oled-flash-bar {
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.75);
+    }
+    @keyframes oledCollapse {
+      0%   { opacity: 0.92; transform: scaleX(1) scaleY(18); }
+      45%  { opacity: 0.85; transform: scaleX(0.92) scaleY(1); }
+      100% { opacity: 0; transform: scaleX(0.05) scaleY(0.2); }
+    }
+    .oled-flash.fire {
+      animation: oledCollapse 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .question-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 28px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 2.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .question-overlay.fade-in { opacity: 1; transform: translateY(-2px); }
+    .question-overlay.fade-out {
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.95s cubic-bezier(0.4, 0, 0.2, 1), transform 0.95s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .question-text {
+      font-family: var(--font-serif);
+      font-size: clamp(16px, 4.5vw, 19.5px);
+      font-weight: 500;
+      line-height: 1.95;
+      letter-spacing: 0.08em;
+      color: #f6f3ec;
+      text-align: center;
+      white-space: pre-line;
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.88), 0 0 18px rgba(255, 255, 255, 0.14);
+    }
+
+    .loop-finale {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .loop-finale.visible { opacity: 1; }
+    .loop-finale.fade-out { opacity: 0; transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1); }
+    .loop-finale-text {
+      font-family: var(--font-serif);
+      font-size: 27px;
+      font-weight: 500;
+      color: #f6f3ec;
+      letter-spacing: 0.24em;
+      text-shadow: 0 0 28px rgba(255, 255, 255, 0.18);
+      transform: scale(0.97);
+      transition: letter-spacing 1.4s cubic-bezier(0.16, 1, 0.3, 1), transform 1.4s ease;
+    }
+    .loop-finale.visible .loop-finale-text { letter-spacing: 0.38em; transform: scale(1.03); }
+
+    /* Safe Zone Overlay (Top 14%, Bottom 28%, Right 18%) */
+    .safe-zone-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 17;
+      pointer-events: none;
+      display: none;
+    }
+    .safe-zone-overlay.visible { display: block; }
+    .sz-top {
+      position: absolute; top: 0; left: 0; right: 0; height: 14%;
+      background: rgba(244, 63, 94, 0.16); border-bottom: 1px dashed rgba(251, 113, 133, 0.7);
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px;
+      font-size: 10px; color: #fda4af; font-weight: 600;
+    }
+    .sz-bot {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 28%;
+      background: rgba(244, 63, 94, 0.16); border-top: 1px dashed rgba(251, 113, 133, 0.7);
+      display: flex; align-items: flex-start; justify-content: center; padding-top: 6px;
+      font-size: 10px; color: #fda4af; font-weight: 600;
+    }
+    .sz-right {
+      position: absolute; top: 14%; bottom: 28%; right: 0; width: 18%;
+      background: rgba(245, 158, 11, 0.13); border-left: 1px dashed rgba(251, 191, 36, 0.7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; color: #fcd34d; font-weight: 600; writing-mode: vertical-rl;
+    }
+
+    /* Start Overlay */
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(5, 7, 12, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.35s ease;
+      padding: 24px;
+      text-align: center;
+    }
+    .start-overlay.hidden-overlay { opacity: 0; pointer-events: none; }
+    .play-circle {
+      width: 64px; height: 64px; border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px; box-shadow: 0 16px 36px rgba(0,0,0,0.6);
+      transition: transform 0.2s ease;
+    }
+    .start-overlay:hover .play-circle { transform: scale(1.06); }
+
+    /* =========================================================================
+       5. Telemetry Bar & Studio Control Panel UI
+       ========================================================================= */
+    .telemetry-wrap {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 0 2px;
+    }
+    .progress-track {
+      width: 100%; height: 6px; border-radius: 9999px;
+      background: #1e293b; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #f97316, #fbbf24, #34d399);
+      transition: width 0.08s linear;
+    }
+    .telemetry-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums;
+    }
+    .telemetry-pill {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 10px;
+      font-size: 10.5px; font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Studio Panel */
+    .studio-panel {
+      width: 100%;
+      max-width: 600px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .studio-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .studio-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .studio-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: #fff; }
+    .badge-orange {
+      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 9999px;
+      background: var(--accent-soft); border: 1px solid rgba(249, 115, 22, 0.45); color: #fdba74;
+      font-variant-numeric: tabular-nums;
+    }
+    .studio-sub { margin: 3px 0 0; font-size: 11px; color: var(--text-sub); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 11px; border: 1px solid var(--border-strong);
+      background: rgba(30, 41, 59, 0.82); color: #e2e8f0;
+      font-size: 12px; font-weight: 600; padding: 8px 12px;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .btn:hover { background: rgba(51, 65, 85, 0.92); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      border-color: rgba(251, 146, 60, 0.6); color: #fff;
+      box-shadow: 0 8px 22px rgba(234, 88, 12, 0.35);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #f97316, #fb923c); }
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: rgba(52, 211, 153, 0.55); color: #fff;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+    }
+    .btn-emerald:hover { background: linear-gradient(135deg, #10b981, #34d399); }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 9px; }
+
+    /* Tabs */
+    .tab-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: rgba(7, 10, 18, 0.8); padding: 4px; border-radius: 13px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 8px 6px; border-radius: 10px; border: none;
+      background: transparent; color: var(--text-sub);
+      font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background: rgba(30, 41, 59, 0.95); color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 13px; }
+    .tab-pane.active { display: flex; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-highlight { border-color: rgba(249, 115, 22, 0.35); }
+    .card-emerald { border-color: rgba(16, 185, 129, 0.38); }
+    .section-label {
+      font-size: 11px; font-weight: 700; color: #cbd5e1;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    @media (min-width: 540px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Inputs & Textareas */
+    .input, .textarea, .select {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: #060912; color: #f8fafc; font-size: 12px; padding: 8px 10px;
+      outline: none; transition: border-color 0.16s ease;
+    }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); }
+    .textarea { line-height: 1.55; resize: vertical; font-family: var(--font-sans); }
+    .textarea-mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+    /* Selectable Chip Buttons */
+    .chip-btn {
+      text-align: left; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.72);
+      color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip-btn:hover { background: rgba(30, 41, 59, 0.9); }
+    .chip-btn.active {
+      background: rgba(99, 102, 241, 0.22); border-color: rgba(129, 140, 248, 0.8); color: #fff;
+    }
+    .chip-btn.active-orange {
+      background: rgba(249, 115, 22, 0.22); border-color: rgba(251, 146, 60, 0.85); color: #fff;
+    }
+    .chip-btn.active-emerald {
+      background: rgba(16, 185, 129, 0.22); border-color: rgba(52, 211, 153, 0.85); color: #fff;
+    }
+    .chip-btn.active-rose {
+      background: rgba(244, 63, 94, 0.22); border-color: rgba(251, 113, 133, 0.8); color: #fff;
+    }
+    .chip-sub { font-size: 9.5px; font-weight: 400; color: #94a3b8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chip-btn.active .chip-sub, .chip-btn.active-orange .chip-sub, .chip-btn.active-emerald .chip-sub { color: #cbd5e1; }
+
+    .preset-scroll { max-height: 205px; overflow-y: auto; padding-right: 4px; }
+    .bgm-scroll { max-height: 175px; overflow-y: auto; padding-right: 4px; }
+
+    /* Smart Burst Box */
+    .smart-burst-box {
+      background: rgba(6, 78, 59, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.30);
+      border-radius: 11px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Saved My Scripts Item */
+    .saved-item { display: flex; align-items: center; gap: 6px; }
+    .saved-item .chip-btn { flex: 1; min-width: 0; }
+    .del-btn {
+      padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.14); color: #fda4af; font-size: 10px; cursor: pointer;
+    }
+    .del-btn:hover { background: rgba(244, 63, 94, 0.30); }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+      background: #1e293b; border-radius: 9999px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 15px; height: 15px;
+      border-radius: 9999px; background: #f97316; cursor: pointer;
+      border: 2px solid #0f172a; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28);
+    }
+    .slider-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-sub); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+
+    /* Toast Notification (No alert()!) */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 100;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0e17; }
+    ::-webkit-scrollbar-thumb { background: #263145; border-radius: 9999px; }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Message Box -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Record Mode Exit Button (Top-Right Subtle Hover Zone / ESC) -->
+  <button id="exitRecordBtn" class="record-exit-zone">✕ 録画終了 (Esc)</button>
+
+  <!-- Main Studio Layout -->
+  <div class="main-layout">
+
+    <!-- Left Column: 9:16 Stage + Outer Telemetry -->
+    <div class="stage-col">
+      <div id="stage" class="stage-wrapper" data-theme="midnight">
+        <canvas id="bgCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"></canvas>
+        <div class="stage-vignette"></div>
+
+        <!-- Heavy-Vibe Center Backdrop -->
+        <div id="vibeBackdrop" class="vibe-backdrop"></div>
+
+        <!-- Lock Screen + Notification Banner -->
+        <div id="lockScreen" class="lock-screen">
+          <div class="lock-clock-wrap">
+            <div class="lock-date">12月28日 月曜日</div>
+            <div id="lockTimeDisplay" class="lock-time">01:47</div>
+          </div>
+          <div id="lockNotif" class="lock-notif">
+            <div class="lock-notif-icon">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l1.5-4.5A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-3.5-.76L4 20z"/>
+              </svg>
+            </div>
+            <div class="lock-notif-body">
+              <div class="lock-notif-top">
+                <span id="lockSenderDisplay" class="lock-notif-sender">去年まで一緒にサボってた同期</span>
+                <span class="lock-notif-now">今</span>
+              </div>
+              <div id="lockPreviewDisplay" class="lock-notif-preview">ごめん今日むり</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unified Theme Title Card + NEW 🟢相手:〇〇 Status Pill -->
+        <div id="titleBarWrap" class="title-bar-wrap">
+          <div id="titleCardShell" class="title-card-shell">
+            <div class="vibe-pulse-ring ring-1"></div>
+            <div class="vibe-pulse-ring ring-2"></div>
+            <div id="titleBarInner" class="title-bar-inner">去年まで一緒にサボってた同期のLINE</div>
+          </div>
+          <div id="partnerPill" class="partner-pill">
+            <span class="partner-dot-wrap" aria-hidden="true">
+              <span class="partner-dot-radar"></span>
+              <span class="partner-dot-core"></span>
+            </span>
+            <span><span class="partner-label">相手:</span> <span id="partnerPillText" class="partner-name">去年まで一緒にサボってた同期</span></span>
+          </div>
+        </div>
+
+        <!-- 3D Chat Viewport -->
+        <div id="chatViewport" class="chat-viewport">
+          <div class="chat-mask">
+            <div id="chatPlane" class="chat-plane">
+              <div id="chatTrack" class="chat-track"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dark Dim / iPhone OLED Screen-Off Curtain -->
+        <div id="finaleCurtain" class="finale-curtain"></div>
+        <div id="oledFlash" class="oled-flash"><div class="oled-flash-bar"></div></div>
+
+        <!-- Clean Fade-In / Fade-Out Closing Question Text -->
+        <div id="questionOverlay" class="question-overlay">
+          <div id="questionText" class="question-text"></div>
+        </div>
+
+        <!-- 「一年後」 Minimalist Loop Tag -->
+        <div id="loopFinale" class="loop-finale">
+          <div id="loopFinaleText" class="loop-finale-text">一年後</div>
+        </div>
+
+        <!-- TikTok / Reels UI Safe-Zone Guide (Top 14%, Bottom 28%, Right 18%) -->
+        <div id="safeZoneOverlay" class="safe-zone-overlay">
+          <div class="sz-top">上部UI領域 (14%)</div>
+          <div class="sz-bot">下部キャプション・UI領域 (28%)</div>
+          <div class="sz-right">右ボタン (18%)</div>
+        </div>
+
+        <!-- Tap-to-Start Overlay -->
+        <div id="startOverlay" class="start-overlay">
+          <div class="play-circle">
+            <svg width="28" height="28" fill="#fff" viewBox="0 0 24 24" style="transform:translateX(2px);">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#fff;letter-spacing:0.04em;">▶ 音声ONで再生 (v9)</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:6px;">連投スマート間合い × 🟢相手:〇〇表示</div>
+        </div>
+      </div>
+
+      <!-- Outer Telemetry Bar -->
+      <div class="studio-chrome telemetry-wrap">
+        <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+        <div class="telemetry-row">
+          <span id="phaseLabel">待機中</span>
+          <span>
+            <strong id="loopCounterBadge" style="color:#e2e8f0;margin-right:8px;">1周目</strong>
+            <span id="timeLabel">0.0s / 0.0s</span>
+          </span>
+        </div>
+        <div class="telemetry-pill">
+          <span id="liveNextReadout" style="color:#6ee7b7;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">待機中: 1通目スタンバイ</span>
+          <span id="liveSpeedReadout" style="color:#94a3b8;flex-shrink:0;">予想尺: 約0.0秒</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Studio Control Panel -->
+    <div class="studio-chrome studio-panel">
+      <!-- Header -->
+      <div class="studio-header">
+        <div>
+          <div class="studio-title-row">
+            <h1 class="studio-title">3D Chat Loop Studio v9</h1>
+            <span id="estDurationBadge" class="badge-orange">予想尺: 約0.0秒</span>
+          </div>
+          <p class="studio-sub">連投スマート間合い（読了保証）× 🟢相手:〇〇 × コピペ一括投入</p>
+        </div>
+        <button id="recordModeBtn" class="btn btn-primary">🎥 録画モード (9:16)</button>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="grid-3">
+        <button id="playPauseBtn" class="btn"><span id="playPauseIcon">▶</span><span id="playPauseText">再生</span></button>
+        <button id="restartBtn" class="btn">↺ 最初から</button>
+        <button id="skipEndingBtn" class="btn" style="color:#fde68a;">⏭ 末尾確認</button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="paste">📋 コピペ一括投入</button>
+        <button class="tab-btn" data-tab="studio">🎨 演出・速度・音</button>
+        <button class="tab-btn" data-tab="detail">📝 台本・保存</button>
+      </div>
+
+      <!-- ===================================================================
+           TAB 1: コピペ一括投入 (Default Active Tab)
+           =================================================================== -->
+      <div id="tab-paste" class="tab-pane active">
+        <div class="card card-highlight">
+          <div class="section-label">
+            <span>⚡ クイック・コピペ一括投入（AI台本をそのまま貼付）</span>
+          </div>
+          <textarea id="quickPasteArea" class="textarea textarea-mono" rows="9" placeholder="タイトル: ...&#10;相手: ...&#10;通知: ...&#10;結び: ...&#10;エンド: 電源オフ&#10;BGM: 03&#10;速度: 1.45&#10;---&#10;L: セリフ&#10;L!: 連投セリフ"></textarea>
+
+          <button id="quickImportPlayBtn" class="btn btn-primary" style="width:100%;padding:11px;font-size:13px;">
+            🚀 1発反映して即再生
+          </button>
+
+          <div class="grid-2">
+            <button id="copyAiPromptBtn" class="btn btn-sm" style="color:#c4b5fd;">📋 AI台本作成フォーマットをコピー</button>
+            <button id="saveMyScriptBtn" class="btn btn-sm btn-emerald">💾 マイ台本に保存</button>
+          </div>
+        </div>
+
+        <!-- Built-in 7 Presets -->
+        <div class="card">
+          <div class="section-label">
+            <span>💬 内蔵プリセット（全7本・リアル20〜30代LINE）</span>
+          </div>
+          <div class="grid-2 preset-scroll" id="presetButtons"></div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           TAB 2: 演出・速度・音 (Real Typing Speed + Smart Burst Pacing + BGM)
+           =================================================================== -->
+      <div id="tab-studio" class="tab-pane">
+        <!-- Real Typing Speed Engine + NEW Smart Burst Pacing -->
+        <div class="card card-emerald">
+          <div class="section-label">
+            <span>⌨️ リアル入力速度 ＆ 連投スマート間合いエンジン</span>
+            <span id="quickSpeedBadge" style="color:#34d399;font-variant-numeric:tabular-nums;">156.6字/分 (2.61字/秒)</span>
+          </div>
+
+          <!-- Base Flick Speed -->
+          <div class="grid-3">
+            <button data-cpm="81.6" class="chip-btn base-speed-btn" style="text-align:center;">標準平均<div class="chip-sub">81.6字/分</div></button>
+            <button data-cpm="108" class="chip-btn base-speed-btn active-orange" style="text-align:center;">20代慣れ<div class="chip-sub">108字/分</div></button>
+            <button data-cpm="150" class="chip-btn base-speed-btn" style="text-align:center;">予測変換・速打<div class="chip-sub">150字/分</div></button>
+          </div>
+
+          <!-- Speed Multiplier Slider (1.25x - 1.65x, step 0.05) -->
+          <div>
+            <div class="slider-meta">
+              <span>入力速度倍率 (1.25x 〜 1.65x)</span>
+              <strong id="speedMultVal" style="color:#fdba74;">1.45x</strong>
+            </div>
+            <input id="speedMultSlider" type="range" min="1.25" max="1.65" step="0.05" value="1.45">
+          </div>
+
+          <!-- NEW: Smart Burst-Message Pacing Controls -->
+          <div class="smart-burst-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <button id="smartBurstToggle" class="chip-btn active-emerald" style="flex:1;text-align:center;padding:7px 10px;">
+                🛡️ 連投スマート間合い（読了保証）: ON
+              </button>
+            </div>
+            <div id="burstFeelWrap">
+              <div class="slider-meta" style="margin-bottom:5px;">
+                <span>連投の間合いテイスト（同一話者の連続投稿を自動ケア）</span>
+              </div>
+              <div class="grid-3" id="burstFeelGroup">
+                <button data-feel="tight" class="chip-btn feel-btn" style="text-align:center;padding:6px 4px;">タイト</button>
+                <button data-feel="standard" class="chip-btn feel-btn active-emerald" style="text-align:center;padding:6px 4px;">心地よい標準</button>
+                <button data-feel="relaxed" class="chip-btn feel-btn" style="text-align:center;padding:6px 4px;">ゆったり</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Opening Hook (5 Modes) -->
+        <div class="card">
+          <div class="section-label"><span>⚡ 導入フック演出（5モード）</span></div>
+          <div class="grid-2" id="hookModeGroup">
+            <button data-hook="vibe-center" class="chip-btn hook-btn active-rose" style="grid-column:1/-1;">📳 バイブ中央降下・震え → 上部帰着（デフォルト）</button>
+            <button data-hook="A" class="chip-btn hook-btn">案A：上部タイトル帯のみ</button>
+            <button data-hook="B" class="chip-btn hook-btn">案B：ロック画面通知バナー</button>
+            <button data-hook="AB" class="chip-btn hook-btn">案A＋B併用</button>
+            <button data-hook="OFF" class="chip-btn hook-btn">フックなし（即チャット）</button>
+          </div>
+        </div>
+
+        <!-- Ending & Infinite Loop (3 Modes) -->
+        <div class="card">
+          <div class="section-label"><span>🎬 エンディング＆無限ループ（3モード）</span></div>
+          <div class="grid-3" id="endModeGroup">
+            <button data-end="poweroff" class="chip-btn end-btn active">📱 電源オフ(カチャッ)</button>
+            <button data-end="poweroff_text" class="chip-btn end-btn">📱 即カチャッ→暗闇</button>
+            <button data-end="oneyear" class="chip-btn end-btn">⏳「一年後」ループ</button>
+          </div>
+        </div>
+
+        <!-- BGM & Audio Mixer -->
+        <div class="card">
+          <div class="section-label">
+            <span>🎵 悪魔的BGM（9曲＋OFF・ライブ切替）</span>
+            <span id="activeBgmBadge" style="color:#a5b4fc;font-size:10px;">03. 午前2時のベルベットピアノ</span>
+          </div>
+          <div class="grid-2 bgm-scroll" id="bgmGrid"></div>
+
+          <div class="grid-3" style="padding-top:6px;border-top:1px solid var(--border);">
+            <div>
+              <div class="slider-meta"><span>BGM音量</span><strong id="bgmVolVal">65%</strong></div>
+              <input id="bgmVolSlider" type="range" min="0" max="100" value="65">
+            </div>
+            <div>
+              <div class="slider-meta">
+                <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                  <input id="noiseToggleCheck" type="checkbox" checked><span>512Hz</span>
+                </label>
+                <strong id="noiseVolVal">28%</strong>
+              </div>
+              <input id="noiseVolSlider" type="range" min="0" max="100" value="28">
+            </div>
+            <div>
+              <div class="slider-meta"><span>SE音量</span><strong id="seVolVal">85%</strong></div>
+              <input id="seVolSlider" type="range" min="0" max="100" value="85">
+            </div>
+          </div>
+
+          <div class="grid-3" id="seModeGroup">
+            <button data-se="clock" class="chip-btn se-btn active" style="text-align:center;">⏱️ 時計の秒針</button>
+            <button data-se="pop" class="chip-btn se-btn" style="text-align:center;">💬 通知音(ポッ)</button>
+            <button data-se="none" class="chip-btn se-btn" style="text-align:center;">🔇 なし</button>
+          </div>
+        </div>
+
+        <!-- 3D Physics, Theme & Safe Zone -->
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <div class="slider-meta"><span>3D中央フォーカス拡大率</span><strong id="focusScaleVal" style="color:#fdba74;">1.22x</strong></div>
+              <input id="focusScaleSlider" type="range" min="1.08" max="1.36" step="0.01" value="1.22">
+            </div>
+            <div>
+              <div class="slider-meta"><span>首振り3Dカメラ強度</span></div>
+              <div class="grid-3" id="swayGroup">
+                <button data-sway="0.45" class="chip-btn sway-btn" style="text-align:center;padding:5px;">弱</button>
+                <button data-sway="1.0" class="chip-btn sway-btn active" style="text-align:center;padding:5px;">標準</button>
+                <button data-sway="1.5" class="chip-btn sway-btn" style="text-align:center;padding:5px;">強</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2" style="padding-top:6px;border-top:1px solid var(--border);">
+            <div class="grid-3" id="themeGroup">
+              <button data-theme="midnight" class="chip-btn theme-btn active" style="text-align:center;padding:6px 4px;font-size:10px;">ミッドナイト</button>
+              <button data-theme="terracotta" class="chip-btn theme-btn" style="text-align:center;padding:6px 4px;font-size:10px;">テラコッタ</button>
+              <button data-theme="mono" class="chip-btn theme-btn" style="text-align:center;padding:6px 4px;font-size:10px;">モノクロ</button>
+            </div>
+            <button id="safeZoneToggle" class="btn btn-sm">UI枠ガイド (TikTok/Reels): OFF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           TAB 3: 台本・保存 (Detailed Editor + Saved My Scripts)
+           =================================================================== -->
+      <div id="tab-detail" class="tab-pane">
+        <div class="card">
+          <div class="section-label"><span>📝 台本・メタ情報の個別編集</span></div>
+          <div class="grid-2">
+            <div>
+              <div class="slider-meta"><span>タイトル（中央バイブ＆上部帯）</span></div>
+              <input id="detailTitleInput" type="text" class="input">
+            </div>
+            <div>
+              <div class="slider-meta"><span>相手名（🟢相手:〇〇 に即時反映）</span></div>
+              <input id="detailPartnerInput" type="text" class="input">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="slider-meta"><span>ロック画面通知プレビュー</span></div>
+              <input id="detailPreviewInput" type="text" class="input">
+            </div>
+            <div>
+              <div class="slider-meta"><span>時刻表示 / ループワード</span></div>
+              <div style="display:flex;gap:6px;">
+                <input id="detailTimeInput" type="text" class="input" style="width:45%;" value="01:47">
+                <input id="detailLoopInput" type="text" class="input" style="width:55%;" value="一年後">
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="slider-meta"><span>結びテロップ（改行可）</span></div>
+            <textarea id="detailTelopInput" class="textarea" rows="2"></textarea>
+          </div>
+          <div>
+            <div class="slider-meta"><span>会話ログ（L:/R: 通常 ｜ L!:/R!: 連投 ｜ L...:/R...: 既読沈黙）</span></div>
+            <textarea id="detailScriptInput" class="textarea textarea-mono" rows="8"></textarea>
+          </div>
+          <div class="grid-2">
+            <button id="applyDetailBtn" class="btn btn-emerald">✓ 反映して最初から再生</button>
+            <button id="exportCurrentBtn" class="btn">📤 コピペ形式でコピー</button>
+          </div>
+        </div>
+
+        <!-- Saved My Scripts List -->
+        <div class="card">
+          <div class="section-label"><span>💾 保存済みマイ台本（localStorage）</span></div>
+          <div id="savedScriptsEmpty" style="font-size:11px;color:#64748b;">まだ保存されたマイ台本はありません。「コピペ一括投入」タブの「💾 マイ台本に保存」から追加できます。</div>
+          <div id="savedScriptsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. Toast & Clipboard Utilities (Zero alert/confirm)
+     * =========================================================================
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function copyTextSafe(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast(successMsg);
+          return;
+        }
+      } catch (e) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg))
+          .catch(() => showToast('コピーに失敗しました。手動で選択してコピーしてください'));
+      } else {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 2. BGM Track Catalog (01-09 + OFF)
+     * =========================================================================
+     */
+    const BGM_TRACKS = [
+      { id: 1, code: '01', name: '01. ローファイ・グルーヴ', bpm: 104, mood: 'Rhodes・ソフトビート' },
+      { id: 2, code: '02', name: '02. ダーク・パルス', bpm: 96, mood: '深低音パルス・夜の緊張感' },
+      { id: 3, code: '03', name: '03. 午前2時のベルベットピアノ', bpm: 78, mood: 'Dmフェルトピアノ・残響' },
+      { id: 4, code: '04', name: '04. 催眠オルゴール＆深海ドローン', bpm: 84, mood: 'オルゴール×深海低音' },
+      { id: 5, code: '05', name: '05. ミッドナイト・チェロ＆脈拍', bpm: 72, mood: '低弦サステイン×心拍' },
+      { id: 6, code: '06', name: '06. 禁断のローズ＆ゴーストビート', bpm: 92, mood: 'm9ローズ×微細ハット' },
+      { id: 7, code: '07', name: '07. 硝子のミニマル・アルペジオ', bpm: 108, mood: '硝子ハープ反復パターン' },
+      { id: 8, code: '08', name: '08. 霧のアンビエント・ワルツ', bpm: 88, mood: '3/4拍子・幻想ワルツ' },
+      { id: 9, code: '09', name: '09. 虚無のシンセ・ペンデュラム', bpm: 100, mood: '左右に揺れる催眠コード' },
+      { id: 0, code: 'OFF', name: 'OFF (無音)', bpm: 0, mood: '512Hzノイズ＋SEのみ' }
+    ];
+
+    /**
+     * =========================================================================
+     * 3. Web Audio API Synthesized Sound Studio (Zero External Files)
+     * =========================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.compressor = null;
+        this.masterGain = null;
+        this.bgmGain = null;
+        this.noiseGain = null;
+        this.seGain = null;
+        this.delayIn = null;
+        this.noiseSource = null;
+
+        this.trackId = 3;
+        this.seMode = 'clock';
+        this.noiseEnabled = true;
+        this.bgmVolume = 0.65;
+        this.noiseVolume = 0.28;
+        this.seVolume = 0.85;
+        this.bgmDucked = false;
+
+        this.isRunning = false;
+        this.timer = null;
+        this.step = 0;
+        this.clockFlip = false;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+
+            this.compressor = this.ctx.createDynamicsCompressor();
+            this.compressor.threshold.value = -12;
+            this.compressor.knee.value = 18;
+            this.compressor.ratio.value = 4;
+            this.compressor.attack.value = 0.004;
+            this.compressor.release.value = 0.16;
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.94;
+            this.masterGain.connect(this.compressor);
+            this.compressor.connect(this.ctx.destination);
+
+            this.bgmGain = this.ctx.createGain();
+            this.bgmGain.gain.value = this.bgmVolume * 0.44;
+            this.bgmGain.connect(this.masterGain);
+
+            this.setupStereoDelay();
+
+            this.noiseGain = this.ctx.createGain();
+            this.noiseGain.gain.value = this.noiseEnabled ? this.noiseVolume * 0.14 : 0.0001;
+            this.noiseGain.connect(this.masterGain);
+
+            this.seGain = this.ctx.createGain();
+            this.seGain.gain.value = this.seVolume * 0.95;
+            this.seGain.connect(this.masterGain);
+
+            this.start512HzNoiseBed();
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      }
+
+      setupStereoDelay() {
+        this.delayIn = this.ctx.createGain();
+        this.delayIn.gain.value = 0.34;
+        const dL = this.ctx.createDelay(1.0); dL.delayTime.value = 0.36;
+        const dR = this.ctx.createDelay(1.0); dR.delayTime.value = 0.52;
+        const fb = this.ctx.createGain(); fb.gain.value = 0.38;
+        const lpL = this.ctx.createBiquadFilter(); lpL.type = 'lowpass'; lpL.frequency.value = 1900;
+        const lpR = this.ctx.createBiquadFilter(); lpR.type = 'lowpass'; lpR.frequency.value = 1750;
+
+        this.delayIn.connect(dL);
+        dL.connect(lpL);
+        lpL.connect(dR);
+        dR.connect(lpR);
+        lpR.connect(fb);
+        fb.connect(dL);
+
+        if (this.ctx.createStereoPanner) {
+          const panL = this.ctx.createStereoPanner(); panL.pan.value = -0.55;
+          const panR = this.ctx.createStereoPanner(); panR.pan.value = 0.55;
+          lpL.connect(panL); panL.connect(this.bgmGain);
+          lpR.connect(panR); panR.connect(this.bgmGain);
+        } else {
+          lpL.connect(this.bgmGain);
+          lpR.connect(this.bgmGain);
+        }
+      }
+
+      start512HzNoiseBed() {
+        if (!this.ctx || this.noiseSource) return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * 4, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 512; bp.Q.value = 1.6;
+        const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150;
+        src.connect(bp); bp.connect(lp); lp.connect(this.noiseGain);
+        src.start();
+        this.noiseSource = src;
+      }
+
+      setBgmVolume(v) {
+        this.bgmVolume = Math.max(0, Math.min(1, v));
+        if (this.bgmGain && this.ctx && !this.bgmDucked) {
+          this.bgmGain.gain.setTargetAtTime(this.bgmVolume * 0.44, this.ctx.currentTime, 0.08);
+        }
+      }
+      setNoiseEnabled(on) {
+        this.noiseEnabled = on;
+        if (this.noiseGain && this.ctx) {
+          this.noiseGain.gain.setTargetAtTime(on ? this.noiseVolume * 0.14 : 0.0001, this.ctx.currentTime, 0.1);
+        }
+      }
+      setNoiseVolume(v) {
+        this.noiseVolume = Math.max(0, Math.min(1, v));
+        if (this.noiseGain && this.ctx && this.noiseEnabled) {
+          this.noiseGain.gain.setTargetAtTime(this.noiseVolume * 0.14, this.ctx.currentTime, 0.08);
+        }
+      }
+      setSeVolume(v) {
+        this.seVolume = Math.max(0, Math.min(1, v));
+        if (this.seGain && this.ctx) {
+          this.seGain.gain.setTargetAtTime(this.seVolume * 0.95, this.ctx.currentTime, 0.05);
+        }
+      }
+      setTrack(id) {
+        const num = Number(id);
+        this.trackId = (Number.isFinite(num) && num >= 0 && num <= 9) ? num : 3;
+        this.step = 0;
+        if (this.isRunning) this.restartSequencerTimer();
+      }
+
+      dropBgmForClimax(fast = false) {
+        this.bgmDucked = true;
+        if (this.bgmGain && this.ctx) {
+          const now = this.ctx.currentTime;
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setValueAtTime(Math.max(0.0001, this.bgmGain.gain.value), now);
+          this.bgmGain.gain.exponentialRampToValueAtTime(0.0001, now + (fast ? 0.08 : 0.42));
+        }
+      }
+      restoreBgm() {
+        this.bgmDucked = false;
+        if (this.bgmGain && this.ctx) {
+          const now = this.ctx.currentTime;
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setTargetAtTime(this.bgmVolume * 0.44, now, 0.2);
+        }
+      }
+
+      startSequencer() {
+        this.isRunning = true;
+        this.step = 0;
+        this.restartSequencerTimer();
+      }
+      restartSequencerTimer() {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+        if (!this.isRunning) return;
+        const track = BGM_TRACKS.find(t => t.id === this.trackId);
+        if (!track || track.bpm === 0) return;
+        const stepMs = (60 / track.bpm / 2) * 1000;
+        this.triggerStep();
+        this.timer = setInterval(() => this.triggerStep(), stepMs);
+      }
+      stopSequencer() {
+        this.isRunning = false;
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      }
+
+      triggerStep() {
+        if (!this.ctx || !this.isRunning || this.bgmDucked || this.trackId === 0) return;
+        const now = this.ctx.currentTime;
+        const s = this.step;
+        switch (this.trackId) {
+          case 1: this.play01Lofi(s % 32, now); break;
+          case 2: this.play02DarkPulse(s % 32, now); break;
+          case 3: this.play03VelvetPiano(s % 32, now); break;
+          case 4: this.play04MusicBoxDrone(s % 32, now); break;
+          case 5: this.play05CelloHeartbeat(s % 32, now); break;
+          case 6: this.play06ForbiddenRhodes(s % 32, now); break;
+          case 7: this.play07GlassArp(s % 24, now); break;
+          case 8: this.play08AmbientWaltz(s % 24, now); break;
+          case 9: this.play09SynthPendulum(s % 32, now); break;
+        }
+        this.step++;
+      }
+
+      voiceTone({ freq, type = 'sine', start, dur, vol = 0.12, attack = 0.02, cutoff = 1600, pan = 0, sendDelay = false, detune = 0 }) {
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        if (detune) osc.detune.setValueAtTime(detune, start);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(cutoff, start);
+        flt.frequency.exponentialRampToValueAtTime(Math.max(180, cutoff * 0.45), start + dur);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(vol, start + attack);
+        g.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+        osc.connect(flt); flt.connect(g);
+        if (pan !== 0 && this.ctx.createStereoPanner) {
+          const p = this.ctx.createStereoPanner(); p.pan.value = pan;
+          g.connect(p); p.connect(this.bgmGain);
+          if (sendDelay) p.connect(this.delayIn);
+        } else {
+          g.connect(this.bgmGain);
+          if (sendDelay) g.connect(this.delayIn);
+        }
+        osc.start(start); osc.stop(start + dur + 0.06);
+      }
+
+      kick(start, vol = 0.28, pitch = 110) {
+        const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, start);
+        osc.frequency.exponentialRampToValueAtTime(40, start + 0.12);
+        g.gain.setValueAtTime(vol, start);
+        g.gain.exponentialRampToValueAtTime(0.0008, start + 0.18);
+        osc.connect(g); g.connect(this.bgmGain);
+        osc.start(start); osc.stop(start + 0.20);
+      }
+      rim(start, vol = 0.12) {
+        const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, start);
+        osc.frequency.exponentialRampToValueAtTime(185, start + 0.035);
+        g.gain.setValueAtTime(vol, start);
+        g.gain.exponentialRampToValueAtTime(0.0008, start + 0.05);
+        osc.connect(g); g.connect(this.bgmGain);
+        osc.start(start); osc.stop(start + 0.06);
+      }
+      hat(start, vol = 0.045) {
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 0.038);
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6200;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, start);
+        g.gain.exponentialRampToValueAtTime(0.0008, start + 0.036);
+        src.connect(hp); hp.connect(g); g.connect(this.bgmGain);
+        src.start(start);
+      }
+
+      play01Lofi(step, now) {
+        const chords = [[174.61, 220, 261.63, 329.63], [164.81, 196, 246.94, 293.66], [146.83, 174.61, 220, 261.63], [130.81, 196, 246.94, 329.63]];
+        const bar = Math.floor(step / 8), beat = step % 8;
+        if (beat === 0 || beat === 5) {
+          chords[bar].forEach((f, i) => this.voiceTone({ freq: f, start: now + i * 0.015, dur: beat === 0 ? 1.4 : 0.6, vol: beat === 0 ? 0.11 : 0.055, cutoff: 1300, sendDelay: true }));
+          if (beat === 0) this.voiceTone({ freq: chords[bar][0] * 0.5, start: now, dur: 1.3, vol: 0.22, cutoff: 420 });
+        }
+        if (beat === 0 || beat === 3 || beat === 6) this.kick(now, beat === 0 ? 0.28 : 0.18);
+        if (beat === 2 || beat === 6) this.rim(now, 0.12);
+        if (beat % 2 === 1) this.hat(now, 0.045);
+      }
+      play02DarkPulse(step, now) {
+        const roots = [110, 98, 87.31, 82.41], bar = Math.floor(step / 8), beat = step % 8, r = roots[bar];
+        if (beat % 2 === 0) this.voiceTone({ freq: r * 0.5, start: now, dur: 0.55, vol: 0.24, attack: 0.015, cutoff: 320 });
+        const arp = [2, 2.378, 3, 2.378, 2, 3, 3.56, 3];
+        this.voiceTone({ freq: r * arp[beat], type: 'triangle', start: now, dur: 0.45, vol: 0.075, cutoff: 950, pan: (beat % 2 === 0 ? -0.25 : 0.25), sendDelay: true });
+      }
+      play03VelvetPiano(step, now) {
+        const bar = Math.floor(step / 8), beat = step % 8;
+        const drones = [73.42, 65.41, 58.27, 55.00];
+        const patterns = [
+          [293.66, 349.23, 440.00, 329.63, 440.00, 349.23, 329.63, 293.66],
+          [261.63, 329.63, 392.00, 293.66, 392.00, 329.63, 293.66, 261.63],
+          [233.08, 293.66, 349.23, 261.63, 349.23, 293.66, 261.63, 233.08],
+          [220.00, 261.63, 329.63, 293.66, 329.63, 261.63, 233.08, 220.00]
+        ];
+        if (beat === 0) this.voiceTone({ freq: drones[bar], start: now, dur: 3.1, vol: 0.16, attack: 0.5, cutoff: 260 });
+        const f = patterns[bar][beat];
+        this.voiceTone({ freq: f, type: 'triangle', start: now, dur: 1.45, vol: 0.085, attack: 0.025, cutoff: 1050, detune: -5, pan: -0.18, sendDelay: true });
+        this.voiceTone({ freq: f, type: 'sine', start: now + 0.008, dur: 1.55, vol: 0.075, attack: 0.03, cutoff: 950, detune: 6, pan: 0.18, sendDelay: true });
+      }
+      play04MusicBoxDrone(step, now) {
+        const bar = Math.floor(step / 8), beat = step % 8;
+        const subs = [55, 55, 43.65, 49];
+        const box = [
+          [440, 523.25, 659.25, 587.33, 523.25, 493.88, 523.25, 392],
+          [440, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 493.88],
+          [349.23, 440, 523.25, 493.88, 440, 392, 440, 329.63],
+          [392, 493.88, 587.33, 523.25, 493.88, 440, 392, 329.63]
+        ];
+        if (beat === 0) {
+          this.voiceTone({ freq: subs[bar], type: 'sawtooth', start: now, dur: 2.9, vol: 0.13, attack: 0.75, cutoff: 240 });
+          this.voiceTone({ freq: subs[bar] * 2, type: 'triangle', start: now, dur: 2.9, vol: 0.08, attack: 0.85, cutoff: 340, detune: 4 });
+        }
+        const f = box[bar][beat];
+        this.voiceTone({ freq: f, start: now, dur: 0.95, vol: 0.08, attack: 0.006, cutoff: 3200, pan: (beat % 2 === 0 ? -0.35 : 0.35), sendDelay: true });
+        this.voiceTone({ freq: f * 2, start: now, dur: 0.45, vol: 0.028, attack: 0.004, cutoff: 4200, pan: (beat % 2 === 0 ? -0.35 : 0.35) });
+      }
+      play05CelloHeartbeat(step, now) {
+        const bar = Math.floor(step / 8), beat = step % 8;
+        const roots = [73.42, 65.41, 58.27, 55];
+        if (beat === 0) {
+          const r = roots[bar];
+          this.voiceTone({ freq: r, type: 'sawtooth', start: now, dur: 3.4, vol: 0.12, attack: 0.9, cutoff: 460, detune: -6, pan: -0.25 });
+          this.voiceTone({ freq: r * 1.498, type: 'sawtooth', start: now, dur: 3.4, vol: 0.08, attack: 1.0, cutoff: 520, detune: 6, pan: 0.25 });
+          this.voiceTone({ freq: r * 2, type: 'triangle', start: now, dur: 3.2, vol: 0.07, attack: 1.1, cutoff: 600, sendDelay: true });
+        }
+        if (beat === 0 || beat === 4) { this.kick(now, 0.25, 76); this.kick(now + 0.19, 0.15, 64); }
+      }
+      play06ForbiddenRhodes(step, now) {
+        const bar = Math.floor(step / 8), beat = step % 8;
+        const bass = [65.41, 61.74, 58.27, 55];
+        const chords = [[196, 233.08, 293.66, 349.23], [196, 246.94, 293.66, 349.23], [174.61, 233.08, 261.63, 329.63], [164.81, 220, 261.63, 329.63]];
+        if (beat === 0) {
+          this.voiceTone({ freq: bass[bar], start: now, dur: 2.5, vol: 0.22, attack: 0.03, cutoff: 340 });
+          chords[bar].forEach((f, idx) => this.voiceTone({ freq: f, start: now + idx * 0.02, dur: 2.2, vol: 0.085, attack: 0.04, cutoff: 1150, detune: (idx % 2 ? 4 : -4), sendDelay: true }));
+        }
+        if (beat === 0 || beat === 5) this.kick(now, 0.16, 88);
+        if (beat === 3 || beat === 7) this.hat(now, 0.032);
+        if (beat === 4) this.rim(now, 0.065);
+      }
+      play07GlassArp(step, now) {
+        const notes = [293.66, 349.23, 440, 523.25, 440, 349.23];
+        const f = notes[step % 6];
+        this.voiceTone({ freq: f, type: 'triangle', start: now, dur: 0.42, vol: step % 4 === 0 ? 0.11 : 0.065, attack: 0.005, cutoff: 1450, pan: Math.sin(step * 0.65) * 0.55, sendDelay: true });
+        if (step % 8 === 0) this.voiceTone({ freq: step < 12 ? 73.42 : 58.27, start: now, dur: 2.1, vol: 0.19, attack: 0.08, cutoff: 300 });
+      }
+      play08AmbientWaltz(step, now) {
+        const bar = Math.floor(step / 6), beat = step % 6;
+        const roots = [110, 87.31, 98, 82.41];
+        const melody = [[329.63, null, 392, null, 329.63, 293.66], [261.63, null, 329.63, null, 293.66, null], [246.94, null, 293.66, null, 329.63, 293.66], [246.94, null, 196, null, 220, null]];
+        if (beat === 0) {
+          this.voiceTone({ freq: roots[bar] * 0.5, start: now, dur: 1.9, vol: 0.21, attack: 0.05, cutoff: 320 });
+          this.voiceTone({ freq: roots[bar] * 2, type: 'triangle', start: now, dur: 2.1, vol: 0.065, attack: 0.55, cutoff: 780, detune: 5, sendDelay: true });
+        }
+        if (beat === 2 || beat === 4) this.voiceTone({ freq: roots[bar] * 1.5, start: now, dur: 0.55, vol: 0.06, attack: 0.02, cutoff: 950, pan: beat === 2 ? -0.3 : 0.3 });
+        const m = melody[bar][beat];
+        if (m) this.voiceTone({ freq: m, start: now, dur: 1.1, vol: 0.085, attack: 0.012, cutoff: 2100, sendDelay: true });
+      }
+      play09SynthPendulum(step, now) {
+        const pan = Math.sin((step / 8) * Math.PI) * 0.72;
+        const notes = [220, 261.63, 246.94, 196];
+        const f = notes[Math.floor(step / 8) % 4];
+        if (step % 2 === 0) {
+          this.voiceTone({ freq: f, type: 'triangle', start: now, dur: 0.85, vol: 0.09, attack: 0.06, cutoff: 880, pan, detune: -4, sendDelay: true });
+          this.voiceTone({ freq: f * 1.5, start: now, dur: 0.75, vol: 0.045, attack: 0.08, cutoff: 1100, pan: -pan });
+        }
+        if (step % 16 === 0) this.voiceTone({ freq: step === 0 ? 55 : 49, type: 'sawtooth', start: now, dur: 4.2, vol: 0.14, attack: 0.8, cutoff: 260 });
+      }
+
+      /* Heavy Dual-Pulse Smartphone Vibration (62Hz + 124Hz + 186Hz + motor buzz) */
+      playHeavyPhoneVibrate() {
+        if (!this.ctx || this.seMode === 'none') return;
+        const now = this.ctx.currentTime;
+        const sr = this.ctx.sampleRate;
+        const pulses = [{ offset: 0.00, dur: 0.28 }, { offset: 0.42, dur: 0.32 }];
+        pulses.forEach(p => {
+          const t = now + p.offset;
+          const bus = this.ctx.createGain();
+          bus.gain.setValueAtTime(0.001, t);
+          bus.gain.linearRampToValueAtTime(0.72, t + 0.016);
+          bus.gain.setValueAtTime(0.68, t + p.dur - 0.03);
+          bus.gain.exponentialRampToValueAtTime(0.0008, t + p.dur);
+          bus.connect(this.seGain);
+
+          const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(340, t); lp.connect(bus);
+          const lfo = this.ctx.createOscillator(); const lfoGain = this.ctx.createGain();
+          lfo.type = 'sine'; lfo.frequency.setValueAtTime(38, t); lfoGain.gain.setValueAtTime(14, t);
+          lfo.connect(lfoGain);
+
+          [{ f: 62, type: 'sine', g: 0.65 }, { f: 124, type: 'sawtooth', g: 0.42 }, { f: 186, type: 'triangle', g: 0.30 }].forEach(item => {
+            const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+            osc.type = item.type; osc.frequency.setValueAtTime(item.f, t);
+            lfoGain.connect(osc.frequency); g.gain.value = item.g;
+            osc.connect(g); g.connect(lp);
+            osc.start(t); osc.stop(t + p.dur + 0.02);
+          });
+          lfo.start(t); lfo.stop(t + p.dur + 0.02);
+
+          const len = Math.floor(sr * p.dur);
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          const nSrc = this.ctx.createBufferSource(); nSrc.buffer = buf;
+          const nBp = this.ctx.createBiquadFilter(); nBp.type = 'bandpass'; nBp.frequency.setValueAtTime(240, t); nBp.Q.setValueAtTime(2.0, t);
+          const nGain = this.ctx.createGain(); nGain.gain.value = 0.28;
+          nSrc.connect(nBp); nBp.connect(nGain); nGain.connect(bus);
+          nSrc.start(t);
+        });
+      }
+
+      /* Crisp iPhone Screen-Lock Click ("カチャッ") */
+      playIphonePowerOff() {
+        if (!this.ctx || this.seMode === 'none') return;
+        const now = this.ctx.currentTime;
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 0.032);
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.0045));
+        const noise = this.ctx.createBufferSource(); noise.buffer = buf;
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(3100, now); bp.Q.setValueAtTime(2.6, now);
+        const nGain = this.ctx.createGain(); nGain.gain.setValueAtTime(0.95, now); nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.030);
+        noise.connect(bp); bp.connect(nGain); nGain.connect(this.seGain);
+        noise.start(now);
+
+        const metal = this.ctx.createOscillator(); const mGain = this.ctx.createGain();
+        metal.type = 'triangle'; metal.frequency.setValueAtTime(4200, now); metal.frequency.exponentialRampToValueAtTime(1150, now + 0.022);
+        mGain.gain.setValueAtTime(0.42, now); mGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.026);
+        metal.connect(mGain); mGain.connect(this.seGain); metal.start(now); metal.stop(now + 0.03);
+
+        const body = this.ctx.createOscillator(); const bGain = this.ctx.createGain();
+        body.type = 'sine'; body.frequency.setValueAtTime(320, now); body.frequency.exponentialRampToValueAtTime(95, now + 0.024);
+        bGain.gain.setValueAtTime(0.35, now); bGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+        body.connect(bGain); bGain.connect(this.seGain); body.start(now); body.stop(now + 0.032);
+      }
+
+      playLockNotifSe() {
+        if (!this.ctx || this.seMode === 'none') return;
+        const now = this.ctx.currentTime;
+        [659.25, 987.77].forEach((f, idx) => {
+          const t = now + idx * 0.075;
+          const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(idx === 0 ? 0.22 : 0.26, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + 0.26);
+          osc.connect(g); g.connect(this.seGain);
+          osc.start(t); osc.stop(t + 0.28);
+        });
+      }
+
+      playMessageSe(side = 'left') {
+        if (!this.ctx || this.seMode === 'none') return;
+        if (this.seMode === 'clock') this.playClockTick(side);
+        else if (this.seMode === 'pop') this.playPop(side);
+      }
+
+      playClockTick(side = 'left') {
+        const now = this.ctx.currentTime;
+        const isTock = this.clockFlip;
+        this.clockFlip = !this.clockFlip;
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 0.025);
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.0038));
+
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = isTock ? 1850 : 2500; bp.Q.value = 4.2;
+        const ping = this.ctx.createOscillator(); ping.type = 'triangle';
+        ping.frequency.setValueAtTime(isTock ? 960 : 1240, now);
+        ping.frequency.exponentialRampToValueAtTime(isTock ? 420 : 540, now + 0.018);
+
+        const pingG = this.ctx.createGain(); pingG.gain.setValueAtTime(0.32, now); pingG.gain.exponentialRampToValueAtTime(0.0008, now + 0.022);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.65, now); g.gain.exponentialRampToValueAtTime(0.0008, now + 0.024);
+
+        let dest = this.seGain;
+        if (this.ctx.createStereoPanner) {
+          const p = this.ctx.createStereoPanner(); p.pan.value = side === 'left' ? -0.35 : 0.35;
+          p.connect(this.seGain); dest = p;
+        }
+        src.connect(bp); bp.connect(g); g.connect(dest);
+        ping.connect(pingG); pingG.connect(dest);
+        src.start(now); ping.start(now); ping.stop(now + 0.025);
+      }
+
+      playPop(side = 'left') {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        osc.type = 'sine';
+        if (side === 'left') {
+          osc.frequency.setValueAtTime(390, now); osc.frequency.exponentialRampToValueAtTime(630, now + 0.055); osc.frequency.exponentialRampToValueAtTime(500, now + 0.12);
+        } else {
+          osc.frequency.setValueAtTime(510, now); osc.frequency.exponentialRampToValueAtTime(830, now + 0.055); osc.frequency.exponentialRampToValueAtTime(660, now + 0.12);
+        }
+        g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.20, now + 0.01); g.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+        osc.connect(g); g.connect(this.seGain); osc.start(now); osc.stop(now + 0.15);
+      }
+
+      playFinalePulse() {
+        if (!this.ctx || this.seMode === 'none') return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(105, now); osc.frequency.exponentialRampToValueAtTime(52, now + 0.85);
+        g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, now + 1.0);
+        osc.connect(g); g.connect(this.seGain); osc.start(now); osc.stop(now + 1.05);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. Built-in 7 Presets + LocalStorage My Scripts
+     * =========================================================================
+     */
+    const PRESETS = [
+      {
+        key: 'a1',
+        label: 'A-1: サボり同期（90日格差）',
+        title: '去年まで一緒にサボってた同期のLINE',
+        partner: '去年まで一緒にサボってた同期',
+        preview: 'ごめん今日むり',
+        lockTime: '21:14',
+        endMode: 'poweroff',
+        bgm: 3,
+        baseCPM: 108,
+        speedMult: 1.45,
+        script: `R: 今日飲みいこ
+L: ごめん今日むり
+R: えめずらし
+R!: 課題？
+L: いや英語
+R: は？急にどうしたw
+R!: 俺らラク単とって適当に生きようって言ってたじゃん
+L...: わりぃ
+L!: この3ヶ月だけ本気出してみたら
+L!: 見える景色まじで変わった
+R...: え
+L: じゃあまた落ち着いたら
+R...: うん`,
+        telop: '一緒にサボってたはずのあいつは、\nもうそこにいない。',
+        loopWord: '一年後'
+      },
+      {
+        key: 'a2',
+        label: 'A-2: すきぴ（口だけの自分）',
+        title: 'ずっと気になってた人からの最後のLINE',
+        partner: 'ずっと気になってた人',
+        preview: 'ごめん しばらく会うのやめとく',
+        lockTime: '23:42',
+        endMode: 'poweroff',
+        bgm: 4,
+        baseCPM: 108,
+        speedMult: 1.40,
+        script: `R: ねえ今度の日曜あいてる？
+L: ごめん
+L!: ちょっと今バタバタしてて
+R: そっか
+R!: じゃあ来週とかは？
+L...: ごめん
+L!: しばらく二人で会うのはやめとく
+R: え なんかした？
+L: いや嫌いとかじゃないよ
+L!: ただ
+L!: 毎回「来年こそ変わる」って言いながら
+L!: 結局ずっとスマホ見て終わるの
+L!: 横で見ててちょっとしんどくなっちゃった
+R...: そっか
+R!: ごめんね`,
+        telop: '口だけの「変わる」は、\n一番大事な人から見抜かれる。',
+        loopWord: '一年後'
+      },
+      {
+        key: 'b1',
+        label: 'B-1: お前のスマホ（深夜2時）',
+        title: '深夜2時に届いた見覚えのないLINE',
+        partner: 'お前のスマホ',
+        preview: 'おい 今日も4時間ありがとうな',
+        lockTime: '02:04',
+        endMode: 'poweroff',
+        bgm: 2,
+        baseCPM: 108,
+        speedMult: 1.45,
+        script: `L: おい
+L!: 今日も4時間ありがとうな
+R: は？誰だよ乗っ取り？
+L: 昨日も深夜2時まで一緒だったじゃん
+L!: 忘れたの？
+L!: 課題やるって言ってたのに
+L!: 結局お前 俺のこと開いたよなw
+R: いやちょっと休憩しただけで
+L: その「ちょっと」
+L!: 今年もう1000時間超えたぞ
+R...: は？
+L: まあいいや
+L!: 明日も寝る前ここで待ってるから`,
+        telop: '一番近くであなたを奪っているのは、\n今握っているそれ。',
+        loopWord: '一年後'
+      },
+      {
+        key: 'b2',
+        label: 'B-2: 2027年12月の俺',
+        title: '1年後の自分から届いたLINE',
+        partner: '2027年12月の俺',
+        preview: 'なあ 今年の目標まだ覚えてる？',
+        lockTime: '01:12',
+        endMode: 'oneyear',
+        bgm: 5,
+        baseCPM: 108,
+        speedMult: 1.45,
+        script: `L: なあ
+L!: 今年の目標まだ覚えてる？
+R: は？誰これ
+L: 1年後の俺
+R: 気持ちわる ブロックするぞ
+L: 待て
+L!: どうせ今「明日から本気出す」って思ってるだろ
+R...: なんで知ってんの
+L: 俺も去年まったく同じこと言ってたから
+L!: そのまま365日溶けた
+L!: お前が今日スマホ置くかどうかで
+L!: 来年の俺が決まる
+R...: …
+L: 頼むわ そろそろ変えてくれ`,
+        telop: '1年後の自分は、\n今日のあなたをずっと見ている。',
+        loopWord: '一年後'
+      },
+      {
+        key: 'ny1',
+        label: '正月①: 90日変革（三が日言い訳）',
+        title: '1年後も何も変わらない奴らの正月LINE',
+        partner: 'しょうた',
+        preview: '今年こそガチで90日で別人になるわ',
+        lockTime: '00:18',
+        endMode: 'oneyear',
+        bgm: 6,
+        baseCPM: 108,
+        speedMult: 1.45,
+        script: `R: あけおめ
+R!: 今年こそガチで90日で別人になるわ
+L: おっ言ったなw
+R: 英語も筋トレも毎日やる
+R!: 計画表つくったし完璧
+L: すげえじゃん
+L!: じゃあ今日から？
+R: いや三が日はさすがに休むだろw
+L: たしかに
+L!: 仕事始めもリズム整えるだけだしな
+R: それな
+R!: 実質来週の月曜から本番だわ
+L: 計画立てた時点でもう上位だろw
+R...: まあな
+R!: じゃあ月曜から本気出すわ`,
+        telop: '気合いで立てた計画は、\n始まる前に終わっている。',
+        loopWord: '一年後'
+      },
+      {
+        key: 'ny2',
+        label: '正月②: Quitter\'s Day（戻る日）',
+        title: '三日坊主が終わる瞬間のLINE',
+        partner: 'けんと',
+        preview: '今年立てた目標まだ続いてる？',
+        lockTime: '23:19',
+        endMode: 'poweroff',
+        bgm: 8,
+        baseCPM: 108,
+        speedMult: 1.45,
+        script: `L: なあ
+L!: 今年立てた目標まだ続いてる？
+R: いや昨日ちょっとサボった
+L: 1日抜けただけじゃん
+R: いや1回途切れると
+R!: もうどうでもよくならん？
+L: わかる
+L!: 完璧にできないと萎えるよな
+R: それな
+R!: 昨日も結局ベッドで3時間TikTok見てたわ
+L: 草 俺も
+L!: まあ来月から切り替えるか
+R...: そうしよ`,
+        telop: '三日坊主の9割は、\nサボった日じゃなく「戻らない日」に終わる。',
+        loopWord: '一年後'
+      },
+      {
+        key: 'orig',
+        label: '原案リアル版: 上位10%らしいぞ',
+        title: '勉強してる気になってる奴らの深夜LINE',
+        partner: 'だいき',
+        preview: 'てか勉強してるだけで上位10%らしいぞ',
+        lockTime: '01:47',
+        endMode: 'oneyear',
+        bgm: 1,
+        baseCPM: 108,
+        speedMult: 1.50,
+        script: `L: てか勉強してるだけで
+L!: 上位10%らしいぞ
+R: は？まじ？
+L: TikTokで流れてきた
+R: 信憑性ゼロで草
+L: いやでも俺ら仕事してるしな
+L!: こうやって焦ってる時点でえらいわ
+R...: たしかに
+R!: 実質もう意識高いしなw
+L: 今日はもう寝よ
+R: それな 明日やるわ`,
+        telop: '悪い習慣って、意外と\n優しい声で、隣にいる。',
+        loopWord: '一年後'
+      }
+    ];
+
+    const STORAGE_KEY = 'chat_loop_studio_v9_my_scripts';
+    function loadSavedScripts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+    function saveScriptsToStorage(list) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    /**
+     * =========================================================================
+     * 5. Quick Paste Importer & Bidirectional Serializer
+     * =========================================================================
+     */
+    function normalizeEndMode(raw) {
+      const v = String(raw || '').trim().toLowerCase();
+      if (!v) return null;
+      if (v.includes('即') || v.includes('poweroff_text') || v.includes('direct')) return 'poweroff_text';
+      if (v.includes('一年後') || v.includes('oneyear') || v.includes('loop')) return 'oneyear';
+      if (v.includes('電源') || v.includes('poweroff') || v.includes('カチャ')) return 'poweroff';
+      return null;
+    }
+
+    function endModeToJp(mode) {
+      if (mode === 'poweroff_text') return '即カチャッ';
+      if (mode === 'oneyear') return '一年後';
+      return '電源オフ';
+    }
+
+    function parseQuickPaste(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return null;
+
+      const result = {
+        title: null, partner: null, preview: null, telop: null,
+        endMode: null, bgm: null, baseCPM: null, speedMult: null, script: ''
+      };
+
+      const lines = text.split(/\r?\n/);
+      const chatLines = [];
+      let inChat = false;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (/^-{3,}$/.test(line)) {
+          inChat = true;
+          continue;
+        }
+        if (!inChat && /^([LlRr])(!|\.\.\.)?\s*[:：]/.test(line)) {
+          inChat = true;
+        }
+
+        if (!inChat) {
+          const hm = line.match(/^#?\s*([^:：]+?)\s*[:：]\s*(.+)$/);
+          if (hm) {
+            const key = hm[1].trim().toLowerCase();
+            const val = hm[2].trim();
+            if (key.includes('タイトル') || key === 'title') result.title = val;
+            else if (key.includes('相手') || key === 'partner') result.partner = val;
+            else if (key.includes('通知') || key === 'preview') result.preview = val;
+            else if (key.includes('結び') || key.includes('テロップ') || key === 'telop') result.telop = val.replace(/\\n/g, '\n').replace(/\s*\/\s*/g, '\n');
+            else if (key.includes('エンド') || key.includes('エンディング') || key === 'ending') result.endMode = normalizeEndMode(val);
+            else if (key === 'bgm' || key.includes('音楽')) {
+              if (val.toUpperCase() === 'OFF' || val === '0' || val === '00') result.bgm = 0;
+              else {
+                const n = parseInt(val, 10);
+                if (!isNaN(n) && n >= 0 && n <= 9) result.bgm = n;
+              }
+            } else if (key.includes('速度基準') || key === 'cpm') {
+              const c = parseFloat(val);
+              if (c === 81.6 || c === 108 || c === 150) result.baseCPM = c;
+            } else if (key.includes('速度') || key === 'speed') {
+              const s = parseFloat(val);
+              if (!isNaN(s)) result.speedMult = Math.max(1.25, Math.min(1.65, s));
+            }
+          }
+        } else {
+          chatLines.push(line);
+        }
+      }
+
+      result.script = chatLines.join('\n');
+      return result;
+    }
+
+    function serializeCurrentToPasteFormat() {
+      const telopOneLine = state.telop.replace(/\n+/g, ' / ');
+      const bgmCode = sound.trackId === 0 ? 'OFF' : String(sound.trackId).padStart(2, '0');
+      const scriptText = state.messages.map(m => {
+        const p = m.side === 'left' ? 'L' : 'R';
+        const mod = m.mode === 'burst' ? '!' : m.mode === 'readPause' ? '...' : '';
+        return `${p}${mod}: ${m.text}`;
+      }).join('\n');
+
+      return `タイトル: ${state.title}
+相手: ${state.partner}
+通知: ${state.preview}
+結び: ${telopOneLine}
+エンド: ${endModeToJp(state.endMode)}
+BGM: ${bgmCode}
+速度: ${state.speedMult.toFixed(2)}
+---
+${scriptText}`;
+    }
+
+    const AI_PROMPT_TEMPLATE = `以下のフォーマットそのままコピペできる形で、20〜30代のリアルなLINE会話台本を1本作ってください。
+【テーマ】：（ここにテーマを入力）
+【条件】：句読点なし、1吹き出し12文字前後、連投（L!:/R!:）と既読沈黙（L...:/R...:）を混ぜ、説教臭ゼロで最後に背中が冷える余韻を残すこと。
+
+タイトル: （中央バイブ＆上部タイトル帯テキスト）
+相手: （🟢相手:〇〇 に表示される名前）
+通知: （ロック画面通知プレビュー）
+結び: （最後の問いかけテロップ。/ で2行分割）
+エンド: 電源オフ
+BGM: 03
+速度: 1.45
+---
+L: セリフ
+L!: 連投セリフ
+R: セリフ
+R...: 既読沈黙後のセリフ`;
+
+    /**
+     * =========================================================================
+     * 6. Bokeh Backdrop & Spring Physics
+     * =========================================================================
+     */
+    class BokehField {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.theme = 'midnight';
+        this.orbs = [];
+        this.resize();
+        for (let i = 0; i < 16; i++) {
+          this.orbs.push({
+            x: Math.random(), y: Math.random(),
+            r: 20 + Math.random() * 48,
+            vx: (Math.random() - 0.5) * 0.007,
+            vy: -0.004 - Math.random() * 0.008,
+            warm: i % 2 === 0,
+            alpha: 0.022 + Math.random() * 0.032,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+      resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.w = Math.max(1, Math.floor(rect.width * dpr));
+        this.h = Math.max(1, Math.floor(rect.height * dpr));
+        this.canvas.width = this.w;
+        this.canvas.height = this.h;
+      }
+      render(dt, nowSec) {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.w, this.h);
+        const scale = this.w / 360;
+        for (const o of this.orbs) {
+          o.x += o.vx * dt + Math.sin(nowSec * 0.35 + o.phase) * 0.002 * dt;
+          o.y += o.vy * dt;
+          if (o.y < -0.18) o.y = 1.18;
+          if (o.x < -0.18) o.x = 1.18;
+          if (o.x > 1.18) o.x = -0.18;
+          const cx = o.x * this.w, cy = o.y * this.h, rad = o.r * scale;
+          let rgb = o.warm ? '234, 128, 72' : '110, 165, 250';
+          if (this.theme === 'terracotta') rgb = o.warm ? '235, 160, 115' : '215, 195, 175';
+          else if (this.theme === 'mono') rgb = '225, 225, 235';
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+          grad.addColorStop(0, `rgba(${rgb}, ${o.alpha})`);
+          grad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    class Spring {
+      constructor(initial = 0, stiffness = 92, damping = 15) {
+        this.value = initial; this.target = initial; this.velocity = 0;
+        this.stiffness = stiffness; this.damping = damping;
+      }
+      reset(v = 0) { this.value = v; this.target = v; this.velocity = 0; }
+      step(dt) {
+        const force = (this.target - this.value) * this.stiffness;
+        const damper = this.velocity * this.damping;
+        this.velocity += (force - damper) * dt;
+        this.value += this.velocity * dt;
+        return this.value;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. Main Studio State & Smart Burst-Message Pacing Engine
+     * =========================================================================
+     */
+    const sound = new SoundEngine();
+    const stageEl = document.getElementById('stage');
+    const bgCanvas = document.getElementById('bgCanvas');
+    const vibeBackdrop = document.getElementById('vibeBackdrop');
+    const lockScreen = document.getElementById('lockScreen');
+    const lockNotif = document.getElementById('lockNotif');
+    const titleBarWrap = document.getElementById('titleBarWrap');
+    const titleCardShell = document.getElementById('titleCardShell');
+    const titleBarInner = document.getElementById('titleBarInner');
+    const partnerPill = document.getElementById('partnerPill');
+    const partnerPillText = document.getElementById('partnerPillText');
+    const chatViewport = document.getElementById('chatViewport');
+    const chatPlane = document.getElementById('chatPlane');
+    const chatTrack = document.getElementById('chatTrack');
+    const finaleCurtain = document.getElementById('finaleCurtain');
+    const oledFlash = document.getElementById('oledFlash');
+    const questionOverlay = document.getElementById('questionOverlay');
+    const questionTextEl = document.getElementById('questionText');
+    const loopFinale = document.getElementById('loopFinale');
+    const loopFinaleText = document.getElementById('loopFinaleText');
+    const startOverlay = document.getElementById('startOverlay');
+    const safeZoneOverlay = document.getElementById('safeZoneOverlay');
+
+    const progressBar = document.getElementById('progressBar');
+    const phaseLabel = document.getElementById('phaseLabel');
+    const timeLabel = document.getElementById('timeLabel');
+    const loopCounterBadge = document.getElementById('loopCounterBadge');
+    const estDurationBadge = document.getElementById('estDurationBadge');
+    const quickSpeedBadge = document.getElementById('quickSpeedBadge');
+    const liveSpeedReadout = document.getElementById('liveSpeedReadout');
+    const liveNextReadout = document.getElementById('liveNextReadout');
+
+    const bokehField = new BokehField(bgCanvas);
+    const scrollSpring = new Spring(0, 82, 15.2);
+    const camRotY = new Spring(0, 54, 12.0);
+    const camTransX = new Spring(0, 54, 12.0);
+    const camRotZ = new Spring(0, 54, 12.0);
+    const camRotX = new Spring(2.0, 68, 12.5);
+
+    let activeBubbles = [];
+    let pendingTimeouts = [];
+    function scheduleTimeout(fn, ms) {
+      const id = setTimeout(fn, ms);
+      pendingTimeouts.push(id);
+      return id;
+    }
+    function clearAllPendingTimeouts() {
+      pendingTimeouts.forEach(id => clearTimeout(id));
+      pendingTimeouts = [];
+    }
+
+    const BURST_FEEL_MULT = {
+      tight: 0.86,
+      standard: 1.00,
+      relaxed: 1.18
+    };
+
+    const state = {
+      activePresetKey: 'a1',
+      hookMode: 'vibe-center',
+      endMode: 'poweroff',
+      baseCPM: 108,
+      speedMult: 1.45,
+      smartBurstEnabled: true,
+      burstFeel: 'standard', // 'tight' | 'standard' | 'relaxed'
+      title: '',
+      partner: '',
+      preview: '',
+      lockTime: '21:14',
+      messages: [],
+      telop: '',
+      loopWord: '一年後',
+      focusScale: 1.22,
+      cameraSway: 1.0,
+      isPlaying: false,
+      startedOnce: false,
+      loopCount: 1,
+      elapsed: 0,
+      spawnedCount: 0,
+      vibeDropStarted: false,
+      vibeLanded: false,
+      vibeDocked: false,
+      lockNotifDropped: false,
+      lockScreenExited: false,
+      endStep1: false,
+      endStep2: false,
+      endStep3: false,
+      endStep4: false,
+      endStep5: false,
+      timeline: {}
+    };
+
+    function updateCenterDropOffset() {
+      const h = stageEl.clientHeight || 640;
+      titleBarWrap.style.setProperty('--center-drop-y', `${Math.round(h * 0.36)}px`);
+    }
+
+    function parseScriptLines(raw) {
+      const lines = String(raw || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, idx) => {
+        let side = idx % 2 === 0 ? 'left' : 'right';
+        let mode = 'normal';
+        let text = line;
+        const m = line.match(/^([LlRr])(!|\.\.\.)?\s*[:：]\s*(.*)$/);
+        if (m) {
+          side = m[1].toLowerCase() === 'l' ? 'left' : 'right';
+          if (m[2] === '!') mode = 'burst';
+          else if (m[2] === '...') mode = 'readPause';
+          text = m[3];
+        }
+        const charCount = text.replace(/\s+/g, '').length;
+        parsed.push({ side, mode, text, charCount });
+      });
+      return parsed;
+    }
+
+    /**
+     * Real Typing Speed Engine + Smart Burst-Message Pacing (連投スマート間合い)
+     */
+    function computeTimeline() {
+      const baseCPS = state.baseCPM / 60;
+      const effectiveCPM = state.baseCPM * state.speedMult;
+      const effectiveCPS = effectiveCPM / 60;
+      const feelMult = BURST_FEEL_MULT[state.burstFeel] || 1.0;
+
+      const hm = state.hookMode;
+      let chatStartAt = 0.0;
+      if (hm === 'vibe-center') chatStartAt = 2.55;
+      else if (hm === 'AB' || hm === 'B') chatStartAt = 1.38;
+
+      let t = chatStartAt;
+      let burstRunIndex = 1; // Tracks consecutive messages from same speaker
+
+      state.messages.forEach((m, idx) => {
+        if (idx === 0) {
+          m.waitSec = 0;
+          m.time = chatStartAt;
+          m.pacingKind = 'first';
+          m.pacingNote = '1通目開始';
+          burstRunIndex = 1;
+        } else {
+          const prev = state.messages[idx - 1];
+          const isSameSpeaker = (prev.side === m.side);
+          const isBurst = (m.mode === 'burst') || (isSameSpeaker && m.mode !== 'readPause');
+
+          if (isSameSpeaker) {
+            burstRunIndex += 1;
+          } else {
+            burstRunIndex = 1;
+          }
+
+          let waitSec = 1.0;
+
+          if (m.mode === 'readPause') {
+            // Silent read pause (~1.5s - 1.7s)
+            waitSec = 1.50 + Math.min(0.25, m.charCount * 0.02);
+            m.pacingKind = 'readPause';
+            m.pacingNote = `🤫 既読沈黙: ${waitSec.toFixed(2)}s`;
+          } else if (isBurst) {
+            if (state.smartBurstEnabled) {
+              // Smart Burst-Message Pacing
+              const prevReadTime = Math.max(0.78, (0.50 + prev.charCount * 0.058) / (state.speedMult / 1.45));
+              const burstTypeTime = ((m.charCount / baseCPS) * 0.62 + 0.42) / state.speedMult;
+              const stackBreath = burstRunIndex <= 2 ? 0.00 : (burstRunIndex === 3 ? 0.18 : 0.32);
+
+              let rawBurst = (Math.max(prevReadTime, burstTypeTime) + stackBreath) * feelMult;
+              waitSec = Math.max(0.88, Math.min(2.75, rawBurst));
+              m.pacingKind = 'smartBurst';
+              m.pacingNote = `🛡️ 連投ケア(${burstRunIndex}通目): ${waitSec.toFixed(2)}s [前${prev.charCount}字読了保証]`;
+            } else {
+              // Raw fast burst without smart care
+              const typeSec = m.charCount / effectiveCPS;
+              waitSec = Math.min(0.62, Math.max(0.45, 0.36 + typeSec * 0.25));
+              m.pacingKind = 'rawBurst';
+              m.pacingNote = `⚡ 高速連投: ${waitSec.toFixed(2)}s`;
+            }
+          } else {
+            // Normal alternating reply
+            const typeSec = m.charCount / effectiveCPS;
+            waitSec = Math.max(0.95, typeSec + 0.35);
+            m.pacingKind = 'normal';
+            m.pacingNote = `⚡ 通常返信: ${waitSec.toFixed(2)}s (${m.charCount}字)`;
+          }
+
+          // 1st-message hold guarantee (~1.9s - 2.1s)
+          if (idx === 1) {
+            waitSec = Math.max(1.90, Math.min(2.15, Math.max(waitSec, 1.95)));
+            m.pacingNote = `📌 1通目ホールド保証: ${waitSec.toFixed(2)}s`;
+          }
+
+          m.waitSec = waitSec;
+          t += waitSec;
+          m.time = t;
+        }
+      });
+
+      const lastMsgTime = state.messages.length ? state.messages[state.messages.length - 1].time : chatStartAt;
+      const tl = {
+        hm, vibeLandAt: 0.36, vibeDockAt: 1.85, lockNotifDropAt: 0.08, lockExitAt: 1.15,
+        chatStartAt, lastMsgTime
+      };
+
+      if (state.endMode === 'poweroff') {
+        tl.blurAt = lastMsgTime + 1.30;
+        tl.qInAt = tl.blurAt + 0.35;
+        tl.qOutAt = tl.qInAt + 2.50;
+        tl.clickOffAt = tl.qOutAt + 0.95;
+        tl.totalDuration = tl.clickOffAt + 0.85;
+      } else if (state.endMode === 'poweroff_text') {
+        tl.clickOffAt = lastMsgTime + 0.85;
+        tl.qInAt = tl.clickOffAt + 0.45;
+        tl.qOutAt = tl.qInAt + 2.50;
+        tl.totalDuration = tl.qOutAt + 1.05;
+      } else {
+        tl.blurAt = lastMsgTime + 1.30;
+        tl.qInAt = tl.blurAt + 0.35;
+        tl.qOutAt = tl.qInAt + 2.50;
+        tl.loopInAt = tl.qOutAt + 0.95 + 0.30;
+        tl.loopOutAt = tl.loopInAt + 1.45;
+        tl.totalDuration = tl.loopOutAt + 0.45;
+      }
+
+      state.timeline = tl;
+
+      const speedText = `${effectiveCPM.toFixed(1)}字/分 (${effectiveCPS.toFixed(2)}字/秒)`;
+      quickSpeedBadge.textContent = speedText;
+      estDurationBadge.textContent = `予想尺: 約${tl.totalDuration.toFixed(1)}秒`;
+      liveSpeedReadout.textContent = `予想尺: 約${tl.totalDuration.toFixed(1)}秒`;
+    }
+
+    function updateNextBubbleReadout() {
+      if (state.spawnedCount < state.messages.length) {
+        const next = state.messages[state.spawnedCount];
+        if (state.spawnedCount === 0) {
+          liveNextReadout.textContent = `待機中: 1通目 (${next.charCount}字)`;
+        } else {
+          liveNextReadout.textContent = next.pacingNote;
+        }
+      } else {
+        liveNextReadout.textContent = '会話完了 → エンディングへ';
+      }
+    }
+
+    function syncAllUI(updatePasteArea = true) {
+      titleBarInner.textContent = state.title;
+      partnerPillText.textContent = state.partner;
+      document.getElementById('lockTimeDisplay').textContent = state.lockTime;
+      document.getElementById('lockSenderDisplay').textContent = state.partner;
+      document.getElementById('lockPreviewDisplay').textContent = state.preview || (state.messages[0] ? state.messages[0].text : '');
+
+      // Detail Editor
+      document.getElementById('detailTitleInput').value = state.title;
+      document.getElementById('detailPartnerInput').value = state.partner;
+      document.getElementById('detailPreviewInput').value = state.preview;
+      document.getElementById('detailTimeInput').value = state.lockTime;
+      document.getElementById('detailLoopInput').value = state.loopWord;
+      document.getElementById('detailTelopInput').value = state.telop;
+      document.getElementById('detailScriptInput').value = state.messages.map(m => {
+        const p = m.side === 'left' ? 'L' : 'R';
+        const mod = m.mode === 'burst' ? '!' : m.mode === 'readPause' ? '...' : '';
+        return `${p}${mod}: ${m.text}`;
+      }).join('\n');
+
+      // Speed Controls
+      document.getElementById('speedMultSlider').value = state.speedMult.toFixed(2);
+      document.getElementById('speedMultVal').textContent = `${state.speedMult.toFixed(2)}x`;
+      document.querySelectorAll('.base-speed-btn').forEach(b => {
+        b.classList.toggle('active-orange', parseFloat(b.dataset.cpm) === state.baseCPM);
+      });
+
+      // Smart Burst Toggle & Feel
+      const sbBtn = document.getElementById('smartBurstToggle');
+      sbBtn.textContent = state.smartBurstEnabled
+        ? '🛡️ 連投スマート間合い（読了保証）: ON'
+        : '🛡️ 連投スマート間合い（読了保証）: OFF';
+      sbBtn.classList.toggle('active-emerald', state.smartBurstEnabled);
+      document.getElementById('burstFeelWrap').style.opacity = state.smartBurstEnabled ? '1' : '0.42';
+      document.querySelectorAll('.feel-btn').forEach(b => {
+        b.classList.toggle('active-emerald', b.dataset.feel === state.burstFeel);
+      });
+
+      // End Mode Buttons
+      document.querySelectorAll('.end-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.end === state.endMode);
+      });
+
+      // BGM Active Card
+      const track = BGM_TRACKS.find(t => t.id === sound.trackId);
+      if (track) document.getElementById('activeBgmBadge').textContent = track.name;
+      document.querySelectorAll('.bgm-card').forEach(c => {
+        c.classList.toggle('active', Number(c.dataset.track) === sound.trackId);
+      });
+
+      if (updatePasteArea) {
+        document.getElementById('quickPasteArea').value = serializeCurrentToPasteFormat();
+      }
+    }
+
+    function applyConfigObject(cfg, autoPlay = false) {
+      if (cfg.title) state.title = cfg.title;
+      if (cfg.partner) state.partner = cfg.partner;
+      if (cfg.telop) state.telop = cfg.telop;
+      if (cfg.lockTime) state.lockTime = cfg.lockTime;
+      if (cfg.loopWord) state.loopWord = cfg.loopWord;
+      if (cfg.endMode) state.endMode = cfg.endMode;
+      if (cfg.baseCPM) state.baseCPM = cfg.baseCPM;
+      if (cfg.speedMult) state.speedMult = Math.max(1.25, Math.min(1.65, cfg.speedMult));
+      if (cfg.bgm !== null && cfg.bgm !== undefined) sound.setTrack(cfg.bgm);
+
+      if (cfg.script) {
+        const parsed = parseScriptLines(cfg.script);
+        if (parsed.length > 0) state.messages = parsed;
+      }
+      state.preview = cfg.preview || (state.messages[0] ? state.messages[0].text : '');
+
+      computeTimeline();
+      syncAllUI(true);
+      updateNextBubbleReadout();
+
+      if (autoPlay) {
+        sound.init();
+        startOverlay.classList.add('hidden-overlay');
+        state.startedOnce = true;
+        resetCycle(true);
+        state.isPlaying = true;
+        sound.startSequencer();
+        updatePlayPauseUI();
+      }
+    }
+
+    function setCameraTarget(side) {
+      const s = state.cameraSway;
+      if (side === 'left') {
+        camRotY.target = 10.5 * s; camTransX.target = 15 * s; camRotZ.target = -0.8 * s;
+        camRotX.velocity += 20 * Math.max(0.2, s);
+      } else if (side === 'right') {
+        camRotY.target = -10.5 * s; camTransX.target = -15 * s; camRotZ.target = 0.8 * s;
+        camRotX.velocity += 20 * Math.max(0.2, s);
+      } else {
+        camRotY.target = 0; camTransX.target = 0; camRotZ.target = 0;
+      }
+    }
+
+    function createTailSvg() {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 10 12');
+      svg.setAttribute('class', 'bubble-tail');
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', 'M10,0 Q8,9 0,11 Q6,11 10,8 Z');
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function spawnBubble(msg) {
+      const row = document.createElement('div');
+      row.className = `msg-row ${msg.side}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = msg.text;
+      bubble.appendChild(createTailSvg());
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      if (msg.side === 'right') {
+        const readTag = document.createElement('span');
+        readTag.className = 'read-tag';
+        readTag.textContent = '既読';
+        const timeTag = document.createElement('span');
+        timeTag.textContent = state.lockTime;
+        meta.appendChild(readTag);
+        meta.appendChild(timeTag);
+        row.appendChild(meta);
+        row.appendChild(bubble);
+        scheduleTimeout(() => readTag.classList.add('visible'), 300);
+      } else {
+        const timeTag = document.createElement('span');
+        timeTag.textContent = state.lockTime;
+        meta.appendChild(timeTag);
+        row.appendChild(bubble);
+        row.appendChild(meta);
+      }
+
+      chatTrack.appendChild(row);
+
+      const stageH = stageEl.clientHeight || 640;
+      const focusY = stageH * 0.55;
+      const rowCenterInTrack = row.offsetTop + row.offsetHeight / 2;
+
+      if (activeBubbles.length === 0) {
+        scrollSpring.reset(stageH * 0.82 - rowCenterInTrack);
+      }
+      scrollSpring.target = focusY - rowCenterInTrack;
+
+      const entrySpring = new Spring(1.0, 96, 14.5);
+      entrySpring.target = 0.0;
+      activeBubbles.push({ row, bubble, side: msg.side, entrySpring });
+
+      setCameraTarget(msg.side);
+      sound.playMessageSe(msg.side);
+    }
+
+    function updateBubblePhysics(dt) {
+      const stageH = stageEl.clientHeight || 640;
+      const focusY = stageH * 0.55;
+      const sigma = stageH * 0.165;
+      const scrollY = scrollSpring.step(dt);
+
+      chatTrack.style.transform = `translate3d(0, ${scrollY.toFixed(2)}px, 0)`;
+
+      for (let i = 0; i < activeBubbles.length; i++) {
+        const item = activeBubbles[i];
+        const entryOffset = item.entrySpring.step(dt);
+        const extraY = entryOffset * 68;
+        const rowCenterY = scrollY + item.row.offsetTop + item.row.offsetHeight / 2 + extraY;
+        const d = rowCenterY - focusY;
+
+        const focusFactor = Math.exp(-(d * d) / (2 * sigma * sigma));
+        const t = 1 / (1 + Math.exp(d / (stageH * 0.075)));
+
+        const restingScale = 0.78 + (1.0 - 0.78) * t;
+        const restingZ = -65 + (0 - (-65)) * t;
+
+        const scale = restingScale + (state.focusScale - restingScale) * focusFactor;
+        const z = restingZ + (45 - restingZ) * focusFactor;
+        const inwardX = (item.side === 'left' ? 1 : -1) * 12 * focusFactor;
+
+        let opacity = 0.72 + 0.28 * focusFactor;
+        if (rowCenterY < stageH * 0.24) {
+          opacity *= Math.max(0, (rowCenterY - stageH * 0.14) / (stageH * 0.10));
+        }
+
+        const shadowBlur = Math.round(14 + 28 * focusFactor);
+        const shadowY = Math.round(6 + 16 * focusFactor);
+        const shadowAlpha = (0.30 + 0.38 * focusFactor).toFixed(2);
+
+        item.row.style.transform = `translate3d(${inwardX.toFixed(2)}px, ${extraY.toFixed(2)}px, ${z.toFixed(2)}px) scale(${scale.toFixed(4)})`;
+        item.row.style.opacity = Math.max(0, Math.min(1, opacity)).toFixed(3);
+        item.bubble.style.boxShadow = `0 ${shadowY}px ${shadowBlur}px rgba(0, 0, 0, ${shadowAlpha})`;
+      }
+    }
+
+    function updateCameraPhysics(dt) {
+      const ry = camRotY.step(dt);
+      const tx = camTransX.step(dt);
+      const rz = camRotZ.step(dt);
+      const rx = camRotX.step(dt);
+      chatPlane.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+    }
+
+    function resetCycle(resetLoopCounter = false) {
+      clearAllPendingTimeouts();
+      if (resetLoopCounter) state.loopCount = 1;
+      loopCounterBadge.textContent = `${state.loopCount}周目`;
+
+      state.elapsed = 0;
+      state.spawnedCount = 0;
+      state.vibeDropStarted = false;
+      state.vibeLanded = false;
+      state.vibeDocked = false;
+      state.lockNotifDropped = false;
+      state.lockScreenExited = false;
+      state.endStep1 = false;
+      state.endStep2 = false;
+      state.endStep3 = false;
+      state.endStep4 = false;
+      state.endStep5 = false;
+
+      chatTrack.innerHTML = '';
+      activeBubbles = [];
+      scrollSpring.reset((stageEl.clientHeight || 640) * 0.80);
+      camRotY.reset(0); camTransX.reset(0); camRotZ.reset(0); camRotX.reset(2.0);
+
+      chatViewport.classList.remove('is-blurred');
+      finaleCurtain.classList.remove('dim', 'deep', 'screen-off', 'screen-off-under');
+      oledFlash.classList.remove('fire');
+      questionOverlay.classList.remove('fade-in', 'fade-out');
+      questionTextEl.textContent = state.telop;
+      loopFinale.classList.remove('visible', 'fade-out');
+      loopFinaleText.textContent = state.loopWord;
+
+      updateCenterDropOffset();
+      vibeBackdrop.classList.remove('active');
+      lockNotif.classList.remove('dropped');
+      lockScreen.classList.remove('active', 'exiting');
+      titleBarWrap.classList.remove('pre-drop', 'center-landed', 'docked', 'visible', 'is-blurred');
+      titleCardShell.classList.remove('shaking');
+      partnerPill.classList.remove('visible');
+
+      const hm = state.hookMode;
+      if (hm === 'vibe-center') {
+        vibeBackdrop.classList.add('active');
+        titleBarWrap.classList.add('pre-drop');
+        void titleBarWrap.offsetWidth;
+      } else if (hm === 'AB' || hm === 'B') {
+        lockScreen.classList.add('active');
+      } else if (hm === 'A') {
+        titleBarWrap.classList.add('visible');
+        partnerPill.classList.add('visible');
+      } else if (hm === 'OFF') {
+        titleBarWrap.classList.add('visible');
+        titleCardShell.style.display = 'none';
+        partnerPill.classList.add('visible');
+      }
+      if (hm !== 'OFF') {
+        titleCardShell.style.display = '';
+      }
+
+      updateNextBubbleReadout();
+      sound.restoreBgm();
+    }
+
+    function startPlayback() {
+      sound.init();
+      startOverlay.classList.add('hidden-overlay');
+      if (!state.startedOnce) {
+        state.startedOnce = true;
+        resetCycle(true);
+      }
+      state.isPlaying = true;
+      sound.startSequencer();
+      updatePlayPauseUI();
+    }
+
+    function togglePlayPause() {
+      if (!state.startedOnce) { startPlayback(); return; }
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying) sound.startSequencer();
+      else sound.stopSequencer();
+      updatePlayPauseUI();
+    }
+
+    function updatePlayPauseUI() {
+      document.getElementById('playPauseIcon').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('playPauseText').textContent = state.isPlaying ? '一時停止' : '再生';
+    }
+
+    // Main 60fps Loop
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.04, (now - lastTs) / 1000);
+      lastTs = now;
+
+      bokehField.render(dt, now / 1000);
+      updateBubblePhysics(dt);
+      updateCameraPhysics(dt);
+
+      if (state.isPlaying) {
+        state.elapsed += dt;
+        const tl = state.timeline;
+
+        // 1. Hook Phase
+        if (tl.hm === 'vibe-center') {
+          if (!state.vibeDropStarted) {
+            state.vibeDropStarted = true;
+            titleBarWrap.classList.remove('pre-drop');
+            titleBarWrap.classList.add('center-landed');
+            phaseLabel.textContent = 'テーマ中央降下中…';
+          }
+          if (state.elapsed >= tl.vibeLandAt && !state.vibeLanded) {
+            state.vibeLanded = true;
+            void titleCardShell.offsetWidth;
+            titleCardShell.classList.add('shaking');
+            sound.playHeavyPhoneVibrate();
+            phaseLabel.textContent = '📳 中央重厚バイブ（掴み）';
+          }
+          if (state.elapsed >= tl.vibeDockAt && !state.vibeDocked) {
+            state.vibeDocked = true;
+            vibeBackdrop.classList.remove('active');
+            titleBarWrap.classList.remove('center-landed');
+            titleBarWrap.classList.add('docked');
+            scheduleTimeout(() => partnerPill.classList.add('visible'), 340);
+            phaseLabel.textContent = '上部帰着 → 🟢相手表示';
+          }
+        } else if (tl.hm === 'AB' || tl.hm === 'B') {
+          if (state.elapsed >= tl.lockNotifDropAt && !state.lockNotifDropped) {
+            state.lockNotifDropped = true;
+            lockNotif.classList.add('dropped');
+            sound.playLockNotifSe();
+            phaseLabel.textContent = 'ロック画面通知';
+          }
+          if (state.elapsed >= tl.lockExitAt && !state.lockScreenExited) {
+            state.lockScreenExited = true;
+            lockScreen.classList.remove('active');
+            lockScreen.classList.add('exiting');
+            titleBarWrap.classList.add('visible');
+            if (tl.hm === 'B') titleCardShell.style.display = 'none';
+            partnerPill.classList.add('visible');
+          }
+        }
+
+        // 2. Chat Phase
+        while (
+          state.spawnedCount < state.messages.length &&
+          state.elapsed >= state.messages[state.spawnedCount].time
+        ) {
+          spawnBubble(state.messages[state.spawnedCount]);
+          state.spawnedCount++;
+          updateNextBubbleReadout();
+        }
+        if (state.elapsed >= tl.chatStartAt && !state.endStep1) {
+          phaseLabel.textContent = `チャット展開 (${state.spawnedCount}/${state.messages.length})`;
+        }
+
+        // 3. Ending Phase
+        if (state.endMode === 'poweroff') {
+          if (state.elapsed >= tl.blurAt && !state.endStep1) {
+            state.endStep1 = true;
+            chatViewport.classList.add('is-blurred');
+            titleBarWrap.classList.add('is-blurred');
+            finaleCurtain.classList.add('dim');
+            setCameraTarget('center');
+            sound.dropBgmForClimax(false);
+          }
+          if (state.elapsed >= tl.qInAt && !state.endStep2) {
+            state.endStep2 = true;
+            questionOverlay.classList.add('fade-in');
+            phaseLabel.textContent = '結びテロップ（無音）';
+          }
+          if (state.elapsed >= tl.qOutAt && !state.endStep3) {
+            state.endStep3 = true;
+            questionOverlay.classList.remove('fade-in');
+            questionOverlay.classList.add('fade-out');
+            phaseLabel.textContent = 'フェードアウト';
+          }
+          if (state.elapsed >= tl.clickOffAt && !state.endStep4) {
+            state.endStep4 = true;
+            finaleCurtain.classList.add('screen-off');
+            oledFlash.classList.add('fire');
+            sound.playIphonePowerOff();
+            phaseLabel.textContent = '📱 カチャッ電源オフ暗転';
+          }
+        } else if (state.endMode === 'poweroff_text') {
+          if (state.elapsed >= tl.clickOffAt && !state.endStep1) {
+            state.endStep1 = true;
+            finaleCurtain.classList.add('screen-off-under');
+            oledFlash.classList.add('fire');
+            titleBarWrap.classList.remove('visible', 'docked');
+            sound.dropBgmForClimax(true);
+            sound.playIphonePowerOff();
+            phaseLabel.textContent = '📱 即カチャッ暗転';
+          }
+          if (state.elapsed >= tl.qInAt && !state.endStep2) {
+            state.endStep2 = true;
+            questionOverlay.classList.add('fade-in');
+            phaseLabel.textContent = '暗闇テロップ';
+          }
+          if (state.elapsed >= tl.qOutAt && !state.endStep3) {
+            state.endStep3 = true;
+            questionOverlay.classList.remove('fade-in');
+            questionOverlay.classList.add('fade-out');
+            phaseLabel.textContent = 'フェードアウト';
+          }
+        } else {
+          if (state.elapsed >= tl.blurAt && !state.endStep1) {
+            state.endStep1 = true;
+            chatViewport.classList.add('is-blurred');
+            titleBarWrap.classList.add('is-blurred');
+            finaleCurtain.classList.add('dim');
+            setCameraTarget('center');
+            sound.dropBgmForClimax(false);
+          }
+          if (state.elapsed >= tl.qInAt && !state.endStep2) {
+            state.endStep2 = true;
+            questionOverlay.classList.add('fade-in');
+            phaseLabel.textContent = '結びテロップ（無音）';
+          }
+          if (state.elapsed >= tl.qOutAt && !state.endStep3) {
+            state.endStep3 = true;
+            questionOverlay.classList.remove('fade-in');
+            questionOverlay.classList.add('fade-out');
+            finaleCurtain.classList.add('deep');
+            phaseLabel.textContent = 'フェードアウト';
+          }
+          if (state.elapsed >= tl.loopInAt && !state.endStep4) {
+            state.endStep4 = true;
+            loopFinale.classList.add('visible');
+            sound.playFinalePulse();
+            phaseLabel.textContent = `「${state.loopWord}」`;
+          }
+          if (state.elapsed >= tl.loopOutAt && !state.endStep5) {
+            state.endStep5 = true;
+            loopFinale.classList.remove('visible');
+            loopFinale.classList.add('fade-out');
+            phaseLabel.textContent = '無限ループ直前';
+          }
+        }
+
+        // 4. Seamless Loop
+        if (state.elapsed >= tl.totalDuration) {
+          state.loopCount += 1;
+          resetCycle(false);
+          if (tl.hm === 'A' || tl.hm === 'OFF') {
+            if (state.messages.length > 0) {
+              spawnBubble(state.messages[0]);
+              state.spawnedCount = 1;
+              updateNextBubbleReadout();
+            }
+          }
+        }
+
+        const pct = Math.min(100, (state.elapsed / tl.totalDuration) * 100);
+        progressBar.style.width = `${pct}%`;
+        timeLabel.textContent = `${state.elapsed.toFixed(1)}s / ${tl.totalDuration.toFixed(1)}s`;
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    /**
+     * =========================================================================
+     * 8. Dynamic UI Builders & Event Listeners
+     * =========================================================================
+     */
+    function buildPresetsUI() {
+      const container = document.getElementById('presetButtons');
+      container.innerHTML = '';
+      PRESETS.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = `chip-btn preset-btn ${p.key === state.activePresetKey ? 'active' : ''}`;
+        btn.dataset.key = p.key;
+        btn.innerHTML = `<div>${p.label}</div><div class="chip-sub">🟢相手:${p.partner}</div>`;
+        btn.addEventListener('click', () => {
+          state.activePresetKey = p.key;
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.key === p.key));
+          applyConfigObject(p, true);
+          showToast(`プリセット「${p.label}」を読み込みました`);
+        });
+        container.appendChild(btn);
+      });
+      renderSavedScripts();
+    }
+
+    function renderSavedScripts() {
+      const list = loadSavedScripts();
+      const empty = document.getElementById('savedScriptsEmpty');
+      const box = document.getElementById('savedScriptsList');
+      box.innerHTML = '';
+      empty.style.display = list.length ? 'none' : 'block';
+      list.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'saved-item';
+        const btn = document.createElement('button');
+        btn.className = 'chip-btn';
+        btn.innerHTML = `<div>★ ${item.title || '無題のマイ台本'}</div><div class="chip-sub">🟢相手:${item.partner || ''}</div>`;
+        btn.addEventListener('click', () => {
+          state.activePresetKey = '';
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          applyConfigObject(item, true);
+          showToast(`マイ台本「${item.title}」を読み込みました`);
+        });
+        const del = document.createElement('button');
+        del.className = 'del-btn';
+        del.textContent = '削除';
+        del.addEventListener('click', () => {
+          const next = loadSavedScripts().filter(x => x.id !== item.id);
+          saveScriptsToStorage(next);
+          renderSavedScripts();
+          showToast('マイ台本を削除しました');
+        });
+        row.appendChild(btn);
+        row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+
+    function buildBgmGrid() {
+      const grid = document.getElementById('bgmGrid');
+      grid.innerHTML = '';
+      BGM_TRACKS.forEach(t => {
+        const btn = document.createElement('button');
+        btn.dataset.track = t.id;
+        btn.className = `chip-btn bgm-card ${t.id === sound.trackId ? 'active' : ''}`;
+        btn.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:4px;">
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.name}</span>
+            <span style="font-size:9px;color:#94a3b8;flex-shrink:0;">${t.bpm ? t.bpm + 'BPM' : '--'}</span>
+          </div>
+          <div class="chip-sub">${t.mood}</div>
+        `;
+        btn.addEventListener('click', () => {
+          sound.init();
+          sound.setTrack(t.id);
+          syncAllUI(true);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // Tab Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    // Quick Paste Importer
+    document.getElementById('quickImportPlayBtn').addEventListener('click', () => {
+      const raw = document.getElementById('quickPasteArea').value;
+      const parsed = parseQuickPaste(raw);
+      if (!parsed || !parsed.script) {
+        showToast('会話ログ（L: / R:）が見つかりませんでした');
+        return;
+      }
+      applyConfigObject(parsed, true);
+      showToast('🚀 1発反映して再生を開始しました');
+    });
+
+    document.getElementById('copyAiPromptBtn').addEventListener('click', () => {
+      copyTextSafe(AI_PROMPT_TEMPLATE, '📋 AI台本作成フォーマットをコピーしました');
+    });
+
+    document.getElementById('saveMyScriptBtn').addEventListener('click', () => {
+      const list = loadSavedScripts();
+      list.unshift({
+        id: 'my_' + Date.now(),
+        title: state.title,
+        partner: state.partner,
+        preview: state.preview,
+        lockTime: state.lockTime,
+        endMode: state.endMode,
+        bgm: sound.trackId,
+        baseCPM: state.baseCPM,
+        speedMult: state.speedMult,
+        telop: state.telop,
+        loopWord: state.loopWord,
+        script: state.messages.map(m => `${m.side === 'left' ? 'L' : 'R'}${m.mode === 'burst' ? '!' : m.mode === 'readPause' ? '...' : ''}: ${m.text}`).join('\n')
+      });
+      saveScriptsToStorage(list.slice(0, 20));
+      renderSavedScripts();
+      showToast('💾 マイ台本に保存しました');
+    });
+
+    // Detail Editor
+    document.getElementById('detailPartnerInput').addEventListener('input', e => {
+      state.partner = e.target.value;
+      partnerPillText.textContent = state.partner;
+      document.getElementById('lockSenderDisplay').textContent = state.partner;
+    });
+    document.getElementById('applyDetailBtn').addEventListener('click', () => {
+      applyConfigObject({
+        title: document.getElementById('detailTitleInput').value.trim(),
+        partner: document.getElementById('detailPartnerInput').value.trim(),
+        preview: document.getElementById('detailPreviewInput').value.trim(),
+        lockTime: document.getElementById('detailTimeInput').value.trim() || '01:47',
+        loopWord: document.getElementById('detailLoopInput').value.trim() || '一年後',
+        telop: document.getElementById('detailTelopInput').value.trim(),
+        script: document.getElementById('detailScriptInput').value
+      }, true);
+      showToast('✓ 反映して最初から再生しました');
+    });
+    document.getElementById('exportCurrentBtn').addEventListener('click', () => {
+      copyTextSafe(serializeCurrentToPasteFormat(), '📤 現在の設定をコピペ形式でコピーしました');
+    });
+
+    // Playback Controls
+    startOverlay.addEventListener('click', startPlayback);
+    document.getElementById('playPauseBtn').addEventListener('click', togglePlayPause);
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      sound.init();
+      startOverlay.classList.add('hidden-overlay');
+      state.startedOnce = true;
+      resetCycle(true);
+      state.isPlaying = true;
+      sound.startSequencer();
+      updatePlayPauseUI();
+    });
+    document.getElementById('skipEndingBtn').addEventListener('click', () => {
+      sound.init();
+      startOverlay.classList.add('hidden-overlay');
+      state.startedOnce = true;
+      resetCycle(false);
+      vibeBackdrop.classList.remove('active');
+      lockScreen.classList.remove('active');
+      titleBarWrap.classList.remove('pre-drop', 'center-landed');
+      titleBarWrap.classList.add('visible');
+      partnerPill.classList.add('visible');
+      state.vibeDropStarted = true; state.vibeLanded = true; state.vibeDocked = true;
+      state.lockNotifDropped = true; state.lockScreenExited = true;
+
+      const startIdx = Math.max(0, state.messages.length - 4);
+      for (let i = startIdx; i < state.messages.length; i++) {
+        const msg = state.messages[i];
+        const row = document.createElement('div');
+        row.className = `msg-row ${msg.side}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = msg.text;
+        row.appendChild(bubble);
+        chatTrack.appendChild(row);
+        activeBubbles.push({ row, bubble, side: msg.side, entrySpring: new Spring(0, 96, 14.5) });
+      }
+      state.spawnedCount = state.messages.length;
+      updateNextBubbleReadout();
+      const targetAt = state.endMode === 'poweroff_text' ? state.timeline.clickOffAt - 0.25 : state.timeline.blurAt - 0.20;
+      state.elapsed = Math.max(0, targetAt);
+      state.isPlaying = true;
+      sound.startSequencer();
+      updatePlayPauseUI();
+    });
+
+    // Speed Engine & Smart Burst Controls
+    document.querySelectorAll('.base-speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.baseCPM = parseFloat(btn.dataset.cpm);
+        computeTimeline();
+        syncAllUI(true);
+        updateNextBubbleReadout();
+      });
+    });
+    document.getElementById('speedMultSlider').addEventListener('input', e => {
+      state.speedMult = parseFloat(e.target.value);
+      computeTimeline();
+      syncAllUI(true);
+      updateNextBubbleReadout();
+    });
+    document.getElementById('smartBurstToggle').addEventListener('click', () => {
+      state.smartBurstEnabled = !state.smartBurstEnabled;
+      computeTimeline();
+      syncAllUI(false);
+      updateNextBubbleReadout();
+    });
+    document.querySelectorAll('.feel-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.burstFeel = btn.dataset.feel;
+        computeTimeline();
+        syncAllUI(false);
+        updateNextBubbleReadout();
+      });
+    });
+
+    // Hook & Ending Mode Controls
+    document.querySelectorAll('.hook-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.hook-btn').forEach(b => b.classList.remove('active-rose'));
+        btn.classList.add('active-rose');
+        state.hookMode = btn.dataset.hook;
+        computeTimeline();
+        if (state.startedOnce) {
+          resetCycle(true);
+          state.isPlaying = true;
+          sound.startSequencer();
+          updatePlayPauseUI();
+        }
+      });
+    });
+    document.querySelectorAll('.end-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.endMode = btn.dataset.end;
+        computeTimeline();
+        syncAllUI(true);
+        if (state.startedOnce) {
+          resetCycle(true);
+          state.isPlaying = true;
+          sound.startSequencer();
+          updatePlayPauseUI();
+        }
+      });
+    });
+
+    // Audio Controls
+    document.getElementById('bgmVolSlider').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10);
+      document.getElementById('bgmVolVal').textContent = `${v}%`;
+      sound.setBgmVolume(v / 100);
+    });
+    document.getElementById('noiseVolSlider').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10);
+      document.getElementById('noiseVolVal').textContent = `${v}%`;
+      sound.setNoiseVolume(v / 100);
+    });
+    document.getElementById('noiseToggleCheck').addEventListener('change', e => sound.setNoiseEnabled(e.target.checked));
+    document.getElementById('seVolSlider').addEventListener('input', e => {
+      const v = parseInt(e.target.value, 10);
+      document.getElementById('seVolVal').textContent = `${v}%`;
+      sound.setSeVolume(v / 100);
+    });
+    document.querySelectorAll('.se-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.se-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        sound.init();
+        sound.seMode = btn.dataset.se;
+        sound.playMessageSe('left');
+      });
+    });
+
+    // 3D Physics, Theme & Safe Zone
+    document.getElementById('focusScaleSlider').addEventListener('input', e => {
+      state.focusScale = parseFloat(e.target.value);
+      document.getElementById('focusScaleVal').textContent = `${state.focusScale.toFixed(2)}x`;
+    });
+    document.querySelectorAll('.sway-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sway-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.cameraSway = parseFloat(btn.dataset.sway);
+      });
+    });
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        stageEl.setAttribute('data-theme', btn.dataset.theme);
+        bokehField.theme = btn.dataset.theme;
+      });
+    });
+    const safeZoneToggle = document.getElementById('safeZoneToggle');
+    safeZoneToggle.addEventListener('click', () => {
+      const on = safeZoneOverlay.classList.toggle('visible');
+      safeZoneToggle.textContent = on ? 'UI枠ガイド (TikTok/Reels): ON' : 'UI枠ガイド (TikTok/Reels): OFF';
+    });
+
+    // 9:16 Recording Mode
+    function setRecordMode(enabled) {
+      document.body.classList.toggle('record-mode', enabled);
+      setTimeout(() => { bokehField.resize(); updateCenterDropOffset(); }, 60);
+    }
+    document.getElementById('recordModeBtn').addEventListener('click', () => setRecordMode(true));
+    document.getElementById('exitRecordBtn').addEventListener('click', () => setRecordMode(false));
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && document.body.classList.contains('record-mode')) setRecordMode(false);
+    });
+    window.addEventListener('resize', () => { bokehField.resize(); updateCenterDropOffset(); });
+
+    // Boot on window load
+    window.onload = function () {
+      buildBgmGrid();
+      buildPresetsUI();
+      updateCenterDropOffset();
+      applyConfigObject(PRESETS[0], false);
+      requestAnimationFrame(tick);
+    };
+  </script>
+</body>
+</html>
