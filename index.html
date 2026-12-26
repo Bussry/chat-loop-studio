@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>3D Chat Loop Studio v11.4</title>
+  <title>3D Chat Loop Studio v11.5 (完全安定版)</title>
   <style>
     /* =========================================================================
        1. Design Tokens & 5 Theme-Synced Palettes (100% Offline, Zero CDN)
@@ -13,9 +13,9 @@
       --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", Georgia, serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-      --studio-bg: #09090d;
-      --panel-bg: #12131a;
-      --card-bg: #0d0e14;
+      --studio-bg: #07080c;
+      --panel-bg: #10121a;
+      --card-bg: #0b0d13;
       --border: rgba(148, 163, 184, 0.14);
       --border-strong: rgba(148, 163, 184, 0.28);
       --text-main: #f1f5f9;
@@ -24,51 +24,51 @@
       --accent-soft: rgba(249, 115, 22, 0.16);
 
       /* Theme 1: LINE風・黄緑 (DEFAULT) */
-      --bg-top: #111613;
-      --bg-mid: #17201a;
-      --bg-bot: #090c0a;
-      --theme-accent: #6ee777;
-      --theme-accent-glow: rgba(110, 231, 119, 0.55);
-      --theme-accent-soft: rgba(110, 231, 119, 0.12);
-      --meta-color: rgba(203, 213, 225, 0.55);
+      --bg-top: #101412;
+      --bg-mid: #161e19;
+      --bg-bot: #080b09;
+      --theme-accent: #74e877;
+      --theme-accent-glow: rgba(116, 232, 119, 0.52);
+      --theme-accent-soft: rgba(116, 232, 119, 0.12);
+      --meta-color: rgba(203, 213, 225, 0.56);
     }
 
     [data-theme="insta"] {
-      --bg-top: #0b0914;
+      --bg-top: #080710;
       --bg-mid: #141026;
-      --bg-bot: #05040a;
-      --theme-accent: #9d5cff;
-      --theme-accent-glow: rgba(157, 92, 255, 0.55);
-      --theme-accent-soft: rgba(157, 92, 255, 0.14);
+      --bg-bot: #040308;
+      --theme-accent: #a855f7;
+      --theme-accent-glow: rgba(168, 85, 247, 0.54);
+      --theme-accent-soft: rgba(168, 85, 247, 0.14);
       --meta-color: rgba(200, 194, 232, 0.54);
     }
 
     [data-theme="x"] {
-      --bg-top: #0a1017;
-      --bg-mid: #121e2b;
-      --bg-bot: #05080d;
+      --bg-top: #070d16;
+      --bg-mid: #101d2c;
+      --bg-bot: #04070d;
       --theme-accent: #38bdf8;
-      --theme-accent-glow: rgba(56, 189, 248, 0.55);
+      --theme-accent-glow: rgba(56, 189, 248, 0.54);
       --theme-accent-soft: rgba(56, 189, 248, 0.14);
       --meta-color: rgba(182, 208, 228, 0.54);
     }
 
     [data-theme="orange"] {
-      --bg-top: #130e0b;
-      --bg-mid: #20150f;
-      --bg-bot: #090604;
-      --theme-accent: #f97316;
-      --theme-accent-glow: rgba(249, 115, 22, 0.55);
-      --theme-accent-soft: rgba(249, 115, 22, 0.14);
+      --bg-top: #130d0a;
+      --bg-mid: #20140e;
+      --bg-bot: #080504;
+      --theme-accent: #fb923c;
+      --theme-accent-glow: rgba(251, 146, 60, 0.54);
+      --theme-accent-soft: rgba(251, 146, 60, 0.14);
       --meta-color: rgba(224, 200, 186, 0.54);
     }
 
     [data-theme="mono"] {
-      --bg-top: #0a0a0c;
-      --bg-mid: #16161b;
-      --bg-bot: #040405;
+      --bg-top: #08080a;
+      --bg-mid: #15151a;
+      --bg-bot: #030304;
       --theme-accent: #d4d4d8;
-      --theme-accent-glow: rgba(212, 212, 216, 0.45);
+      --theme-accent-glow: rgba(212, 212, 216, 0.44);
       --theme-accent-soft: rgba(212, 212, 216, 0.10);
       --meta-color: rgba(196, 200, 210, 0.52);
     }
@@ -88,7 +88,7 @@
 
     /* Layout */
     .main-layout {
-      max-width: 1260px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 16px 14px 40px;
       display: flex;
@@ -218,32 +218,43 @@
     }
 
     /* =========================================================================
-       4. Theme-Synced Intro Title Card (4-Side Center Vibe -> Left-Edge Only Top)
+       4. Frame-1 (0.00s) Instant Title Card
+          - Center Vibration: ALL 4 SIDES colored in active theme color
+          - Docked at Top / Top-Only: ONLY LEFT EDGE colored (ZERO bottom underline)
        ========================================================================= */
     .vibe-backdrop {
-      position: absolute; inset: 0; z-index: 11; background: rgba(3, 5, 10, 0.82);
+      position: absolute; inset: 0; z-index: 11; background: rgba(3, 5, 10, 0.80);
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      opacity: 0; pointer-events: none; transition: opacity 0.50s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity: 0; pointer-events: none; transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .vibe-backdrop.active { opacity: 1; }
 
     .title-bar-wrap {
-      position: absolute; top: 9.5%; left: 0; right: 0; z-index: 13;
+      position: absolute; top: 9.2%; left: 0; right: 0; z-index: 16;
       display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 16px;
-      pointer-events: none; opacity: 0; transform: translate3d(0, 0, 0) scale(1);
+      pointer-events: none;
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
       will-change: transform, opacity, filter;
     }
-    .stage-wrapper.aspect-16-9 .title-bar-wrap { top: 6%; }
-    .title-bar-wrap.pre-drop { opacity: 0; transform: translate3d(0, -140px, 0) scale(0.90); transition: none; }
-    .title-bar-wrap.center-landed {
-      opacity: 1; transform: translate3d(0, var(--center-drop-y, 210px), 0) scale(1.18);
-      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+    .stage-wrapper.aspect-16-9 .title-bar-wrap { top: 5.5%; }
+    .title-bar-wrap.hidden-title { opacity: 0; }
+    /* Instant Frame-1 Center Position (No off-screen drop, No opacity 0 fade!) */
+    .title-bar-wrap.center-instant {
+      opacity: 1;
+      transform: translate3d(0, var(--center-drop-y, 205px), 0) scale(1.16);
+      transition: none;
     }
     .title-bar-wrap.docked {
-      opacity: 1; transform: translate3d(0, 0, 0) scale(1);
-      transition: transform 0.58s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.40s ease, filter 0.90s ease;
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform 0.56s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, filter 0.85s ease;
     }
-    .title-bar-wrap.visible { opacity: 1; transform: translate3d(0, 0, 0) scale(1); transition: opacity 0.45s ease, filter 0.90s ease; }
+    .title-bar-wrap.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: filter 0.85s ease, opacity 0.35s ease;
+    }
     .title-bar-wrap.is-blurred { filter: blur(14px); opacity: 0.16; }
 
     @keyframes heavyPhoneShake {
@@ -279,10 +290,10 @@
       0% { opacity: 0.85; transform: scale(0.98); }
       100% { opacity: 0; transform: scale(1.24, 1.55); }
     }
-    .title-card-shell.shaking .vibe-pulse-ring.ring-1 { animation: ringPulse 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.02s both; }
+    .title-card-shell.shaking .vibe-pulse-ring.ring-1 { animation: ringPulse 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.01s both; }
     .title-card-shell.shaking .vibe-pulse-ring.ring-2 { animation: ringPulse 0.60s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both; }
 
-    /* Docked at top: ONLY left edge colored in theme accent (NO top/right/bottom colored lines) */
+    /* Docked at top: ONLY left edge colored in theme accent (ZERO bottom underline) */
     .title-bar-inner {
       position: relative;
       text-align: center;
@@ -290,7 +301,7 @@
       border-top: none;
       border-right: none;
       border-bottom: none;
-      border-left: 3px solid var(--theme-accent);
+      border-left: 3.5px solid var(--theme-accent);
       padding: 8px 15px;
       border-radius: 4px 10px 10px 4px;
       backdrop-filter: blur(12px);
@@ -300,10 +311,10 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62);
-      transition: border-color 0.32s ease, border-radius 0.32s ease, box-shadow 0.32s ease;
+      transition: border-color 0.30s ease, border-radius 0.30s ease, box-shadow 0.30s ease;
     }
     /* Center vibration: ALL 4 SIDES outlined in theme accent */
-    .title-bar-wrap.center-landed .title-bar-inner {
+    .title-bar-wrap.center-instant .title-bar-inner {
       border-top: 2px solid var(--theme-accent);
       border-right: 2px solid var(--theme-accent);
       border-bottom: 2px solid var(--theme-accent);
@@ -318,7 +329,7 @@
       backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), 0 0 12px rgba(16, 185, 129, 0.16);
       font-size: 11px; line-height: 1.25; letter-spacing: 0.03em; color: #f8fafc;
-      opacity: 0; transform: translateY(-4px); transition: opacity 0.38s ease, transform 0.38s ease;
+      opacity: 0; transform: translateY(-4px); transition: opacity 0.36s ease, transform 0.36s ease;
     }
     .partner-pill.visible { opacity: 1; transform: translateY(0); }
     .partner-dot-wrap { position: relative; width: 9px; height: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -341,21 +352,21 @@
       background: radial-gradient(circle at 50% 24%, rgba(56, 86, 148, 0.30) 0%, transparent 58%),
                   linear-gradient(180deg, rgba(8, 12, 22, 0.97) 0%, rgba(4, 6, 12, 0.99) 100%);
       opacity: 0; pointer-events: none; transform: scale(1); filter: blur(0px);
-      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), filter 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.50s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .lock-screen.active { opacity: 1; transform: scale(1); filter: blur(0px); }
     .lock-screen.exiting { opacity: 0; transform: scale(1.08); filter: blur(10px); }
-    .lock-clock-wrap { margin-top: 16%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-    .stage-wrapper.aspect-16-9 .lock-clock-wrap { margin-top: 6%; }
-    .lock-date { font-size: 13px; font-weight: 500; letter-spacing: 0.06em; color: rgba(226, 232, 240, 0.80); }
-    .lock-time { font-size: 58px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; color: #f8fafc; margin-top: 2px; text-shadow: 0 6px 26px rgba(0, 0, 0, 0.55); }
+    .lock-clock-wrap { margin-top: 26%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .stage-wrapper.aspect-16-9 .lock-clock-wrap { margin-top: 13%; }
+    .lock-date { font-size: 12.5px; font-weight: 500; letter-spacing: 0.06em; color: rgba(226, 232, 240, 0.80); }
+    .lock-time { font-size: 54px; font-weight: 300; line-height: 1.05; letter-spacing: -0.02em; color: #f8fafc; margin-top: 2px; text-shadow: 0 6px 26px rgba(0, 0, 0, 0.55); }
     .lock-notif {
-      width: min(88%, 360px); margin-top: 24px; padding: 12px 14px; border-radius: 18px;
-      background: rgba(24, 30, 44, 0.88); border: 1px solid rgba(255, 255, 255, 0.14);
+      width: min(88%, 360px); margin-top: 20px; padding: 12px 14px; border-radius: 18px;
+      background: rgba(24, 30, 44, 0.90); border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62); display: flex; align-items: center; gap: 11px;
-      opacity: 0; transform: translateY(-28px) scale(0.95);
-      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.18, 1.18, 0.32, 1);
+      opacity: 0; transform: translateY(-24px) scale(0.95);
+      transition: opacity 0.30s cubic-bezier(0.22, 1, 0.36, 1), transform 0.40s cubic-bezier(0.18, 1.18, 0.32, 1);
     }
     .lock-notif.dropped { opacity: 1; transform: translateY(0) scale(1); }
     .lock-notif-icon {
@@ -429,9 +440,10 @@
     .msg-meta {
       display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end;
       font-size: 8.5px; line-height: 1.25; color: var(--meta-color); margin-bottom: 2px; flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     }
     .msg-row.left .msg-meta { align-items: flex-start; }
-    .read-tag { opacity: 0; transition: opacity 0.32s ease; }
+    .read-tag { opacity: 0; transition: opacity 0.30s ease; }
     .read-tag.visible { opacity: 1; }
 
     /* =========================================================================
@@ -443,10 +455,10 @@
     }
     .finale-curtain.dim { opacity: 0.62; }
     .finale-curtain.deep { opacity: 0.96; }
-    .finale-curtain.screen-off { opacity: 1; z-index: 15; transition: opacity 0.14s cubic-bezier(0.4, 0, 1, 1); }
+    .finale-curtain.screen-off { opacity: 1; z-index: 17; transition: opacity 0.14s cubic-bezier(0.4, 0, 1, 1); }
     .finale-curtain.screen-off-under { opacity: 1; z-index: 8; transition: opacity 0.14s cubic-bezier(0.4, 0, 1, 1); }
 
-    .oled-flash { position: absolute; inset: 0; z-index: 16; pointer-events: none; display: flex; align-items: center; justify-content: center; opacity: 0; }
+    .oled-flash { position: absolute; inset: 0; z-index: 18; pointer-events: none; display: flex; align-items: center; justify-content: center; opacity: 0; }
     .oled-flash-bar { width: 100%; height: 2px; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 18px rgba(255, 255, 255, 0.75); }
     @keyframes oledCollapse {
       0% { opacity: 0.92; transform: scaleX(1) scaleY(18); }
@@ -481,7 +493,7 @@
     }
     .loop-finale.visible .loop-finale-text { letter-spacing: 0.38em; transform: scale(1.03); }
 
-    .safe-zone-overlay { position: absolute; inset: 0; z-index: 17; pointer-events: none; display: none; }
+    .safe-zone-overlay { position: absolute; inset: 0; z-index: 19; pointer-events: none; display: none; }
     .safe-zone-overlay.visible { display: block; }
     .sz-top {
       position: absolute; top: 0; left: 0; right: 0; height: 14%;
@@ -502,20 +514,24 @@
       font-size: 9px; color: #fcd34d; font-weight: 600; writing-mode: vertical-rl;
     }
 
+    /* Subtle Tap-to-Start Overlay (Leaves Frame-1 Title clearly visible behind) */
     .start-overlay {
-      position: absolute; inset: 0; z-index: 20; background: rgba(5, 7, 12, 0.84);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; transition: opacity 0.35s ease; padding: 24px; text-align: center;
+      position: absolute; inset: 0; z-index: 20;
+      background: rgba(5, 7, 12, 0.42);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding: 24px 20px 36px;
+      cursor: pointer; transition: opacity 0.25s ease; text-align: center;
     }
     .start-overlay.hidden-overlay { opacity: 0; pointer-events: none; }
-    .play-circle {
-      width: 64px; height: 64px; border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.25);
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 14px; box-shadow: 0 16px 36px rgba(0,0,0,0.6); transition: transform 0.2s ease;
+    .start-pill-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 22px; border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      transition: transform 0.18s ease;
     }
-    .start-overlay:hover .play-circle { transform: scale(1.06); }
+    .start-overlay:hover .start-pill-btn { transform: scale(1.04); }
 
     /* =========================================================================
        7. Telemetry Bar & Studio Control Panel UI
@@ -526,18 +542,18 @@
     }
     .telemetry-wrap { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 6px; padding: 0 2px; }
     .progress-track { width: 100%; height: 6px; border-radius: 9999px; background: #1e293b; overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6ee777, #f97316, #ef4444); transition: width 0.08s linear; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #74e877, #f97316, #ef4444); transition: width 0.08s linear; }
     .telemetry-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
     .telemetry-pill {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      background: rgba(18, 19, 26, 0.94); border: 1px solid var(--border);
+      background: rgba(16, 18, 26, 0.94); border: 1px solid var(--border);
       border-radius: 10px; padding: 7px 10px; font-size: 10.5px; font-variant-numeric: tabular-nums;
       transition: border-color 0.2s ease, background 0.2s ease;
     }
     .telemetry-pill.virus-flash { border-color: rgba(239, 68, 68, 0.85); background: rgba(127, 29, 29, 0.42); }
 
     .studio-panel {
-      width: 100%; max-width: 650px;
+      width: 100%; max-width: 660px;
       background: var(--panel-bg); border: 1px solid var(--border); border-radius: 20px;
       padding: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
       display: flex; flex-direction: column; gap: 13px;
@@ -644,9 +660,9 @@
       border: 1.5px solid rgba(255, 255, 255, 0.28); box-shadow: 0 3px 10px rgba(0,0,0,0.45);
     }
 
-    /* Per-Message Editor Rows in Tab 2 */
+    /* Per-Message Editor Rows (with compact HH:MM Timestamp Input) */
     .msg-editor-list {
-      display: flex; flex-direction: column; gap: 7px; max-height: 360px; overflow-y: auto; padding-right: 4px;
+      display: flex; flex-direction: column; gap: 7px; max-height: 380px; overflow-y: auto; padding-right: 4px;
     }
     .msg-editor-row {
       display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 11px;
@@ -660,8 +676,21 @@
     .msg-editor-controls {
       display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
     }
+    .mini-time-input {
+      width: 64px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #06070c;
+      color: #fde68a;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-align: center;
+      outline: none;
+    }
+    .mini-time-input:focus { border-color: var(--accent); }
     .mini-toggle {
-      padding: 4px 8px; border-radius: 7px; font-size: 10px; font-weight: 700;
+      padding: 4px 7px; border-radius: 7px; font-size: 10px; font-weight: 700;
       border: 1px solid var(--border-strong); background: #161925; color: #94a3b8;
       cursor: pointer; transition: all 0.14s ease;
     }
@@ -692,11 +721,11 @@
     }
     .preset-x-btn:hover { background: rgba(225, 29, 72, 0.85); border-color: rgba(251, 113, 133, 0.9); color: #fff; }
 
-    .preset-scroll { max-height: 210px; overflow-y: auto; padding-right: 4px; }
+    .preset-scroll { max-height: 215px; overflow-y: auto; padding-right: 4px; }
     .bgm-scroll { max-height: 170px; overflow-y: auto; padding-right: 4px; }
 
-    .smart-burst-box {
-      background: rgba(6, 78, 59, 0.16); border: 1px solid rgba(52, 211, 153, 0.30);
+    .read-lock-box {
+      background: rgba(6, 78, 59, 0.16); border: 1px solid rgba(52, 211, 153, 0.34);
       border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
     }
 
@@ -742,7 +771,7 @@
     <div class="modal-box">
       <div style="font-size:14px;font-weight:700;color:#fff;">🧹 すべての設定・保存データをリセットしますか？</div>
       <div style="font-size:12px;color:#94a3b8;line-height:1.55;">
-        編集中の台本・削除したプリセット・マイ台本・各種設定を初期状態に戻します。
+        編集中の台本・時刻・削除したプリセット・マイ台本・各種設定を初期状態に戻します。
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
         <button id="cancelResetBtn" type="button" class="btn btn-sm">キャンセル</button>
@@ -758,7 +787,7 @@
       <button id="exitRecordBtn" type="button" class="btn btn-sm">✕ 録画モード終了 (Esc)</button>
     </div>
     <div class="rec-hud-actions">
-      <button id="startCountdownRecBtn" type="button" class="btn btn-sm btn-primary">▶ 3秒カウントダウン自動開始</button>
+      <button id="startCountdownRecBtn" type="button" class="btn btn-sm btn-primary">▶ 3秒カウントダウン自動録画開始</button>
       <label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#cbd5e1;cursor:pointer;">
         <input id="recStopLoopCheck" type="checkbox" checked>
         <span>1ループで自動停止</span>
@@ -766,14 +795,14 @@
       <button id="directWebmRecBtn" type="button" class="btn btn-sm" style="color:#fda4af;">🔴 WebM録画</button>
     </div>
     <div style="font-size:10px;color:#94a3b8;">
-      録画中はUI・カーソルが完全消去されます。途中で戻る時は <strong>画面ダブルタップ</strong> または <strong>Escキー</strong>。
+      録画中はUI・カーソルが完全消去され、0.00秒の1コマ目から題名が確定表示されます。戻る時は <strong>画面ダブルタップ</strong> または <strong>Escキー</strong>。
     </div>
   </div>
 
   <!-- Main Studio Layout -->
   <div class="main-layout">
 
-    <!-- Left/Top Column: Video Preview Stage + Controls + External Telemetry -->
+    <!-- Left/Top Column: Live 3D Stage + Playback Controls + Telemetry -->
     <div class="stage-col">
       <div id="stage" class="stage-wrapper" data-theme="line">
         <canvas id="bgCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"></canvas>
@@ -789,7 +818,7 @@
         <div id="lockScreen" class="lock-screen">
           <div class="lock-clock-wrap">
             <div class="lock-date">12月28日 月曜日</div>
-            <div id="lockTimeDisplay" class="lock-time">21:14</div>
+            <div id="lockTimeDisplay" class="lock-time">23:41</div>
           </div>
           <div id="lockNotif" class="lock-notif">
             <div class="lock-notif-icon">
@@ -807,8 +836,8 @@
           </div>
         </div>
 
-        <!-- Theme-Synced Title Card + 🟢 相手:〇〇 Status Pill -->
-        <div id="titleBarWrap" class="title-bar-wrap">
+        <!-- Frame-1 (0.00s) Instant Title Card + 🟢 相手:〇〇 Status Pill -->
+        <div id="titleBarWrap" class="title-bar-wrap center-instant">
           <div id="titleCardShell" class="title-card-shell">
             <div class="vibe-pulse-ring ring-1"></div>
             <div class="vibe-pulse-ring ring-2"></div>
@@ -859,22 +888,16 @@
           <div class="rec-countdown-sub">録画スタンバイ中…</div>
         </div>
 
-        <!-- Tap-to-Start Overlay -->
+        <!-- Subtle Tap-to-Start Overlay (Frame-1 Title stays visible behind!) -->
         <div id="startOverlay" class="start-overlay">
-          <div class="play-circle">
-            <svg width="28" height="28" fill="#fff" viewBox="0 0 24 24" style="transform:translateX(2px);">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-          </div>
-          <div style="font-size:14px;font-weight:700;color:#fff;letter-spacing:0.04em;">▶ 音声ONで再生 (v11.4)</div>
-          <div style="font-size:11px;color:#94a3b8;margin-top:6px;">ラスト読了間隔 × 枠自体赤グラデ🦠変形 × 精密録画</div>
+          <div class="start-pill-btn">▶ 音声ONで再生 (v11.5)</div>
         </div>
       </div>
 
-      <!-- Stage Playback Toolbar -->
+      <!-- Stage Playback Controls -->
       <div class="studio-chrome stage-toolbar">
         <button id="playPauseBtn" type="button" class="btn btn-sm"><span id="playPauseIcon">▶</span><span id="playPauseText">再生</span></button>
-        <button id="restartBtn" type="button" class="btn btn-sm">↺ 最初から</button>
+        <button id="restartBtn" type="button" class="btn btn-sm">↺ 頭から</button>
         <button id="muteBtn" type="button" class="btn btn-sm">🔊 音声ON</button>
         <button id="safeZoneToolbarBtn" type="button" class="btn btn-sm">📐 UI枠</button>
         <button id="recordModeToolbarBtn" type="button" class="btn btn-sm btn-primary">🎬 精密録画</button>
@@ -884,15 +907,15 @@
       <div class="studio-chrome telemetry-wrap">
         <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
         <div class="telemetry-row">
-          <span id="phaseLabel">待機中</span>
+          <span id="phaseLabel">待機中 (1コマ目題名表示済み)</span>
           <span>
             <strong id="loopCounterBadge" style="color:#e2e8f0;margin-right:8px;">1周目</strong>
             <span id="timeLabel">0.0s / 0.0s</span>
           </span>
         </div>
         <div id="telemetryPill" class="telemetry-pill">
-          <span id="liveNextReadout" style="color:#6ee7b7;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">待機中: 1通目スタンバイ</span>
-          <span id="liveSpeedReadout" style="color:#94a3b8;flex-shrink:0;">ラスト余韻: 1.0s | 約0.0秒</span>
+          <span id="liveNextReadout" style="color:#6ee7b7;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🛡️ 読了完了ロック: ON</span>
+          <span id="liveSpeedReadout" style="color:#94a3b8;flex-shrink:0;">9:16 | 余韻1.0s | 約0.0秒</span>
         </div>
       </div>
     </div>
@@ -903,14 +926,14 @@
       <div class="studio-header">
         <div>
           <div class="studio-title-row">
-            <h1 class="studio-title">3D Chat Loop Studio v11.4</h1>
+            <h1 class="studio-title">3D Chat Loop Studio v11.5</h1>
             <span id="estDurationBadge" class="badge-orange">予想尺: 約0.0秒</span>
             <span id="autoSaveBadge" class="autosave-badge">✓ 自動保存済み</span>
           </div>
-          <p class="studio-sub">完全安定版｜枠自体赤グラデ🦠変形｜ラスト余韻1.0-2.0秒｜厳密比率録画</p>
+          <p class="studio-sub">全行読了ロック｜1コマ目0.00s題名確定｜吹き出し個別時刻｜赤グラデ🦠変形</p>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button id="recordModeBtn" type="button" class="btn btn-primary btn-sm">🎬 精密録画</button>
+          <button id="recordModeBtn" type="button" class="btn btn-primary btn-sm">🎬 精密録画モード</button>
           <button id="openResetModalBtn" type="button" class="btn btn-sm btn-danger">🧹 全リセット</button>
         </div>
       </div>
@@ -918,18 +941,17 @@
       <!-- 3-Tab Navigation -->
       <div class="tab-bar">
         <button type="button" class="tab-btn active" data-tab="paste">📋 コピペ一括投入</button>
-        <button type="button" class="tab-btn" data-tab="detail">💬 台本・個別編集</button>
         <button type="button" class="tab-btn" data-tab="studio">🎨 演出・速度・音</button>
+        <button type="button" class="tab-btn" data-tab="detail">✏️ 台本・時刻・保存</button>
       </div>
 
       <!-- ===================================================================
            TAB 1: 📋 コピペ一括投入
            =================================================================== -->
       <div id="tab-paste" class="tab-pane active">
-        <!-- Built-in 7 Presets + Saved My Scripts -->
         <div class="card">
           <div class="section-label">
-            <span>💬 プリセット＆マイ台本（×ボタンで削除可）</span>
+            <span>💬 プリセット＆マイ台本（×で削除可）</span>
             <button id="restorePresetsBtn" type="button" class="btn btn-xs">↺ 初期プリセットを復元</button>
           </div>
           <div id="presetEmptyMsg" style="display:none;font-size:11px;color:#64748b;text-align:center;padding:10px 0;">
@@ -938,127 +960,94 @@
           <div class="grid-2 preset-scroll" id="presetButtons"></div>
         </div>
 
-        <!-- Quick Paste Box -->
         <div class="card card-highlight">
           <div class="section-label">
-            <span>⚡ クイック・コピペ一括投入（貼付で自動保存）</span>
+            <span>⚡ クイック・コピペ一括投入（[HH:MM]時刻・*ウイルス対応）</span>
+          </div>
+          <div style="font-size:10px;color:#94a3b8;line-height:1.5;">
+            記法例：<code>L[23:48]: セリフ</code> ／ <code>R*![01:15]: 連投+ウイルス</code> ／ <code>R...[02:34]: 既読沈黙</code>（時刻省略時は自動進行）
           </div>
           <textarea id="quickPasteArea" class="textarea textarea-mono" rows="8"></textarea>
           <button id="quickImportPlayBtn" type="button" class="btn btn-primary" style="width:100%;padding:11px;font-size:13px;">
             🚀 1発反映して即再生
           </button>
-          <div class="grid-2">
-            <button id="copyAiPromptBtn" type="button" class="btn btn-sm" style="color:#c4b5fd;">📋 AI台本フォーマットをコピー</button>
+          <div class="grid-3">
+            <button id="copyAiPromptBtn" type="button" class="btn btn-sm" style="color:#c4b5fd;">📋 AIフォーマット</button>
+            <button id="exportCurrentBtn" type="button" class="btn btn-sm">📤 現在の設定を書き出し</button>
             <button id="saveMyScriptBtn" type="button" class="btn btn-sm btn-emerald">💾 マイ台本保存</button>
           </div>
         </div>
       </div>
 
       <!-- ===================================================================
-           TAB 2: 💬 台本・個別編集（ワンタップ🦠ウイルス切替・行追加削除）
-           =================================================================== -->
-      <div id="tab-detail" class="tab-pane">
-        <div class="card">
-          <div class="section-label"><span>📝 メタ情報（変更と同時に自動保存）</span></div>
-          <div class="grid-2">
-            <div>
-              <div class="slider-meta"><span>タイトル（中央バイブ＆上部帯）</span></div>
-              <input id="detailTitleInput" type="text" class="input">
-            </div>
-            <div>
-              <div class="slider-meta"><span>相手名（🟢 相手: 〇〇）</span></div>
-              <input id="detailPartnerInput" type="text" class="input">
-            </div>
-          </div>
-          <div class="grid-2">
-            <div>
-              <div class="slider-meta"><span>ロック通知文</span></div>
-              <input id="detailPreviewInput" type="text" class="input">
-            </div>
-            <div>
-              <div class="slider-meta"><span>時刻表示 / ループワード</span></div>
-              <div style="display:flex;gap:6px;">
-                <input id="detailTimeInput" type="text" class="input" style="width:45%;" value="21:14">
-                <input id="detailLoopInput" type="text" class="input" style="width:55%;" value="一年後">
-              </div>
-            </div>
-          </div>
-          <div>
-            <div class="slider-meta"><span>結びテロップ（改行可）</span></div>
-            <textarea id="detailTelopInput" class="textarea" rows="2"></textarea>
-          </div>
-        </div>
-
-        <div class="card card-virus">
-          <div class="section-label">
-            <span style="color:#fca5a5;">💬 会話行エディタ（ワンタップ 🦠 ウイルス変形切替）</span>
-            <button id="addMessageBtn" type="button" class="btn btn-xs btn-emerald">+ メッセージ追加</button>
-          </div>
-          <div style="font-size:10px;color:#94a3b8;">
-            各行の「🦠 OFF/ON」またはプレビュー画面上の吹き出し直接タップで手動切替できます。
-          </div>
-          <div id="msgEditorList" class="msg-editor-list"></div>
-          <div class="grid-2">
-            <button id="applyDetailBtn" type="button" class="btn btn-emerald btn-sm">✓ 最初から再生して確認</button>
-            <button id="exportCurrentBtn" type="button" class="btn btn-sm">📋 コピペ形式でコピー</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===================================================================
-           TAB 3: 🎨 演出・速度・音
+           TAB 2: 🎨 演出・速度・音
            =================================================================== -->
       <div id="tab-studio" class="tab-pane">
         <!-- 5 Color Theme Swatches -->
         <div class="card">
-          <div class="section-label"><span>🎨 5カラーテーマ（タイトル枠＆上濃→下薄グラデーション）</span></div>
+          <div class="section-label"><span>🎨 5カラーテーマ（タイトル枠＆上濃→下薄グラデーション連動）</span></div>
           <div class="grid-5" id="themeGroup">
-            <button type="button" data-theme="line" class="theme-swatch-btn active"><span class="swatch-orb" style="background:linear-gradient(180deg,#43b554,#7be87e);"></span>LINE風</button>
-            <button type="button" data-theme="insta" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#621dd4,#a052ff);"></span>インスタ風</button>
-            <button type="button" data-theme="x" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#0c74b8,#38bdf8);"></span>X風</button>
-            <button type="button" data-theme="orange" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#b83b0a,#f97316);"></span>オレンジ</button>
-            <button type="button" data-theme="mono" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#3f3f46,#71717a);"></span>モノクロ</button>
+            <button type="button" data-theme="line" class="theme-swatch-btn active"><span class="swatch-orb" style="background:linear-gradient(180deg,#52c44e,#86ef74);"></span>LINE風</button>
+            <button type="button" data-theme="insta" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#5b21b6,#a855f7);"></span>インスタ風</button>
+            <button type="button" data-theme="x" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#0284c7,#38bdf8);"></span>X風</button>
+            <button type="button" data-theme="orange" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#c2410c,#fb923c);"></span>オレンジ</button>
+            <button type="button" data-theme="mono" class="theme-swatch-btn"><span class="swatch-orb" style="background:linear-gradient(180deg,#52525b,#a1a1aa);"></span>モノクロ</button>
           </div>
         </div>
 
-        <!-- 0.00s Hook Mode (5 Modes) -->
+        <!-- 5 Hook Modes (Frame-1 Title Always Visible at 0.00s) -->
         <div class="card">
-          <div class="section-label"><span>⚡ 0.00秒フック演出（5モード）</span></div>
+          <div class="section-label"><span>⚡ 0.00秒フック演出（1コマ目から題名確定表示）</span></div>
           <div class="grid-2" id="hookModeGroup">
-            <button type="button" data-hook="vibe_drop" class="chip-btn hook-btn active-rose" style="grid-column:1/-1;">📳 バイブ中央降下 → 上部帰着（デフォルト）</button>
-            <button type="button" data-hook="top_only" class="chip-btn hook-btn">📌 案A: 上部タイトル帯のみ</button>
-            <button type="button" data-hook="lock_only" class="chip-btn hook-btn">🔔 案B: ロック通知（1通目既着→返信）</button>
-            <button type="button" data-hook="both" class="chip-btn hook-btn">🔥 案A＋B併用（1通目既着→返信）</button>
-            <button type="button" data-hook="none" class="chip-btn hook-btn">🚫 フックなし</button>
+            <button type="button" data-hook="vibe_dock" class="chip-btn hook-btn active-rose" style="grid-column:1/-1;">📳 中央バイブ掴み(4辺枠) → 上部帰着(左辺のみ)</button>
+            <button type="button" data-hook="top_only" class="chip-btn hook-btn">📌 上部タイトル帯のみ（左辺のみ）</button>
+            <button type="button" data-hook="lockscreen" class="chip-btn hook-btn">🔔 ロック通知（既着1通目→返信）</button>
+            <button type="button" data-hook="both" class="chip-btn hook-btn">🔥 併用（題名＋通知→既着1通目→返信）</button>
+            <button type="button" data-hook="off" class="chip-btn hook-btn">🚫 フックなし</button>
           </div>
         </div>
 
-        <!-- Ending Mode (3 Modes) + Last-Message Hold Delay Slider (1.0s - 2.0s) -->
+        <!-- 3 Ending Modes + Final Hold Slider (1.0s - 2.0s) -->
         <div class="card">
           <div class="section-label"><span>🎬 エンディング＆無限ループ（3モード）</span></div>
           <div class="grid-3" id="endModeGroup">
-            <button type="button" data-end="instant_cut" class="chip-btn end-btn active">📱 即カチャッ→暗闇テロップ</button>
-            <button type="button" data-end="power_off" class="chip-btn end-btn">🔌 電源オフ暗転ループ</button>
+            <button type="button" data-end="snap_dark" class="chip-btn end-btn active">📱 即カチャッ→暗闇テロップ</button>
+            <button type="button" data-end="power_off" class="chip-btn end-btn">📱 電源オフ暗転ループ</button>
             <button type="button" data-end="one_year" class="chip-btn end-btn">⏳「一年後」無限ループ</button>
           </div>
           <div style="padding-top:6px;border-top:1px solid var(--border);">
             <div class="slider-meta">
-              <span>⏱️ ラスト読了間隔（暗転までの余韻）</span>
+              <span>⏱️ ラスト読了間隔（ぷちっと切れるまでの余韻）</span>
               <strong id="endHoldVal" style="color:#fdba74;">1.0秒</strong>
             </div>
             <input id="endHoldSlider" type="range" min="1.0" max="2.0" step="0.1" value="1.0">
           </div>
         </div>
 
-        <!-- Typing Speed Engine + Smart Burst Spacing -->
+        <!-- Strict Full-Reading Lock Engine + Typing Speed -->
         <div class="card card-emerald">
           <div class="section-label">
-            <span>⌨️ リアル入力速度 ＆ 連投スマート間合いエンジン</span>
+            <span>🛡️ 全行読了完了ロック ＆ リアル入力速度</span>
             <span id="quickSpeedBadge" style="color:#34d399;font-variant-numeric:tabular-nums;">217.5字/分</span>
           </div>
+
+          <div class="read-lock-box">
+            <button id="readLockToggle" type="button" class="chip-btn active-emerald" style="text-align:center;padding:7px 10px;">
+              🛡️ 読了完了ロック（前の1通を読み切るまで次を出さない）: ON
+            </button>
+            <div id="readPaceWrap">
+              <div class="slider-meta"><span>読了保証ペース（全行適用）</span></div>
+              <div class="grid-3">
+                <button type="button" data-pace="tight" class="chip-btn pace-btn" style="text-align:center;padding:6px 4px;">タイト</button>
+                <button type="button" data-pace="standard" class="chip-btn pace-btn active-emerald" style="text-align:center;padding:6px 4px;">標準（推奨）</button>
+                <button type="button" data-pace="relaxed" class="chip-btn pace-btn" style="text-align:center;padding:6px 4px;">ゆったり</button>
+              </div>
+            </div>
+          </div>
+
           <div class="grid-3">
-            <button type="button" data-cpm="81.6" class="chip-btn base-speed-btn" style="text-align:center;">ゆっくり<div class="chip-sub">81.6字/分</div></button>
-            <button type="button" data-cpm="108" class="chip-btn base-speed-btn" style="text-align:center;">標準<div class="chip-sub">108字/分</div></button>
+            <button type="button" data-cpm="81.6" class="chip-btn base-speed-btn" style="text-align:center;">標準平均<div class="chip-sub">81.6字/分</div></button>
+            <button type="button" data-cpm="108" class="chip-btn base-speed-btn" style="text-align:center;">20代慣れ<div class="chip-sub">108字/分</div></button>
             <button type="button" data-cpm="150" class="chip-btn base-speed-btn active-orange" style="text-align:center;">予測変換・速打<div class="chip-sub">150字/分 (初期)</div></button>
           </div>
           <div>
@@ -1068,21 +1057,9 @@
             </div>
             <input id="speedMultSlider" type="range" min="1.25" max="1.65" step="0.05" value="1.45">
           </div>
-          <div class="smart-burst-box">
-            <button id="smartBurstToggle" type="button" class="chip-btn active-emerald" style="text-align:center;padding:7px 10px;">
-              🛡️ 連投スマート間合い: ON
-            </button>
-            <div id="burstFeelWrap">
-              <div class="grid-3">
-                <button type="button" data-feel="tight" class="chip-btn feel-btn" style="text-align:center;padding:6px 4px;">タイト</button>
-                <button type="button" data-feel="standard" class="chip-btn feel-btn active-emerald" style="text-align:center;padding:6px 4px;">心地よい標準</button>
-                <button type="button" data-feel="relaxed" class="chip-btn feel-btn" style="text-align:center;padding:6px 4px;">ゆったり</button>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <!-- Virus Effect Test & Alert Toggles -->
+        <!-- Virus Effect Test -->
         <div class="card card-virus">
           <div class="section-label">
             <span style="color:#fca5a5;">🦠 ウイルス変形＆画面赤警告枠テスト</span>
@@ -1090,9 +1067,9 @@
           <button id="testVirusEffectBtn" type="button" class="btn btn-sm btn-danger" style="width:100%;">⚡ ウイルス演出テスト（赤警告枠＆低音SEを確認）</button>
         </div>
 
-        <!-- Aspect Ratio & 3D Camera -->
+        <!-- Aspect Ratio, Camera Sway & Safe Zone -->
         <div class="card">
-          <div class="section-label"><span>📐 画面比率・3Dカメラ強度・UIセーフティ枠</span></div>
+          <div class="section-label"><span>📐 画面比率・3Dカメラ・UIセーフティ枠</span></div>
           <div class="grid-2" id="aspectGroup">
             <button type="button" data-aspect="9:16" class="chip-btn aspect-btn active-orange" style="text-align:center;">📱 9:16 縦ショート</button>
             <button type="button" data-aspect="16:9" class="chip-btn aspect-btn" style="text-align:center;">🖥️ 16:9 横動画</button>
@@ -1105,7 +1082,7 @@
               <button type="button" data-sway="1.5" class="chip-btn sway-btn" style="text-align:center;padding:6px 4px;">強</button>
             </div>
           </div>
-          <button id="safeZoneToggle" type="button" class="btn btn-sm" style="width:100%;">UIセーフティ枠ガイド (TikTok/Reels): OFF</button>
+          <button id="safeZoneToggle" type="button" class="btn btn-sm" style="width:100%;">📐 UI枠ガイド (TikTok/Reels): OFF</button>
         </div>
 
         <!-- BGM & Audio Mixer -->
@@ -1138,9 +1115,57 @@
 
           <div class="grid-3" id="seModeGroup">
             <button type="button" data-se="clock" class="chip-btn se-btn active" style="text-align:center;">⏱️ チクタク秒針</button>
-            <button type="button" data-se="pop" class="chip-btn se-btn" style="text-align:center;">💬 ポッ通知音</button>
-            <button type="button" data-se="none" class="chip-btn se-btn" style="text-align:center;">🔇 なし</button>
+            <button type="button" data-se="pop" class="chip-btn se-btn" style="text-align:center;">💬 通知音(ポッ)</button>
+            <button type="button" data-se="none" class="chip-btn se-btn" style="text-align:center;">🔇 OFF</button>
           </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           TAB 3: ✏️ 台本・時刻・保存 (Per-Bubble Timestamps + Manual 🦠 Toggle)
+           =================================================================== -->
+      <div id="tab-detail" class="tab-pane">
+        <div class="card">
+          <div class="section-label"><span>📝 タイトル・相手名・開始時刻・結び（即自動保存）</span></div>
+          <div class="grid-2">
+            <div>
+              <div class="slider-meta"><span>タイトル（1コマ目から確定表示）</span></div>
+              <input id="detailTitleInput" type="text" class="input">
+            </div>
+            <div>
+              <div class="slider-meta"><span>相手名（🟢 相手: 〇〇）</span></div>
+              <input id="detailPartnerInput" type="text" class="input">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="slider-meta"><span>ロック通知文</span></div>
+              <input id="detailPreviewInput" type="text" class="input">
+            </div>
+            <div>
+              <div class="slider-meta"><span>基準開始時刻 / ループワード</span></div>
+              <div style="display:flex;gap:6px;">
+                <input id="detailTimeInput" type="text" class="input" style="width:45%;font-family:var(--font-mono);" value="23:41">
+                <input id="detailLoopInput" type="text" class="input" style="width:55%;" value="一年後">
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="slider-meta"><span>結びテロップ（改行可）</span></div>
+            <textarea id="detailTelopInput" class="textarea" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="card card-virus">
+          <div class="section-label">
+            <span style="color:#fca5a5;">✏️ 会話行・個別時刻・🦠ウイルス変形エディタ</span>
+            <button id="addMessageBtn" type="button" class="btn btn-xs btn-emerald">＋ 行を追加</button>
+          </div>
+          <div style="font-size:10px;color:#94a3b8;">
+            時刻欄に <code>01:52</code> のように入力するとその行から時刻がジャンプします（空欄は前の行から自動進行）。プレビュー吹き出し直接タップでも 🦠 ON/OFF 切替可能。
+          </div>
+          <div id="msgEditorList" class="msg-editor-list"></div>
+          <button id="applyDetailBtn" type="button" class="btn btn-emerald btn-sm" style="width:100%;">✓ 頭から再生して確認</button>
         </div>
       </div>
     </div>
@@ -1151,45 +1176,44 @@
       'use strict';
 
       /* =======================================================================
-         1. Constants, RGB Theme Palettes & 7 Built-in Presets
+         1. Constants, RGB Palettes & 7 Built-in Presets (with Realistic Timestamps)
          ======================================================================= */
-      const STORAGE_KEY = 'chat_loop_studio_v11_4_stable_state';
+      const STORAGE_KEY = 'chat_loop_studio_v11_5_1_state';
 
       const THEME_PALETTES = {
         line: {
           jp: 'LINE風',
-          leftTop: [37, 40, 39], leftBot: [47, 52, 50], leftText: [248, 250, 252],
-          rightTop: [67, 181, 84], rightBot: [123, 232, 126], rightText: [12, 22, 14],
-          bokehA: '110, 231, 119', bokehB: '148, 163, 184'
+          leftTop: [42, 44, 48], leftBot: [52, 55, 60], leftText: [248, 250, 252],
+          rightTop: [82, 196, 78], rightBot: [134, 239, 116], rightText: [15, 23, 42],
+          bokehA: '116, 232, 119', bokehB: '148, 163, 184'
         },
         insta: {
           jp: 'インスタ風',
-          leftTop: [35, 34, 46], leftBot: [46, 45, 62], leftText: [248, 250, 252],
-          rightTop: [98, 29, 212], rightBot: [160, 82, 255], rightText: [255, 255, 255],
-          bokehA: '157, 92, 255', bokehB: '99, 102, 241'
+          leftTop: [34, 33, 46], leftBot: [46, 45, 62], leftText: [248, 250, 252],
+          rightTop: [91, 33, 182], rightBot: [168, 85, 247], rightText: [255, 255, 255],
+          bokehA: '168, 85, 247', bokehB: '99, 102, 241'
         },
         x: {
           jp: 'X風',
-          leftTop: [29, 38, 49], leftBot: [39, 51, 66], leftText: [248, 250, 252],
-          rightTop: [12, 116, 184], rightBot: [56, 189, 248], rightText: [255, 255, 255],
+          leftTop: [28, 38, 50], leftBot: [39, 52, 68], leftText: [248, 250, 252],
+          rightTop: [2, 132, 199], rightBot: [56, 189, 248], rightText: [255, 255, 255],
           bokehA: '56, 189, 248', bokehB: '56, 130, 210'
         },
         orange: {
           jp: 'オレンジ調',
           leftTop: [38, 33, 30], leftBot: [51, 44, 40], leftText: [245, 245, 244],
-          rightTop: [184, 59, 10], rightBot: [249, 115, 22], rightText: [255, 255, 255],
-          bokehA: '249, 115, 22', bokehB: '184, 59, 10'
+          rightTop: [194, 65, 12], rightBot: [251, 146, 60], rightText: [255, 255, 255],
+          bokehA: '251, 146, 60', bokehB: '194, 65, 12'
         },
         mono: {
           jp: 'モノクロ調',
-          leftTop: [29, 29, 33], leftBot: [41, 41, 47], leftText: [250, 250, 250],
-          rightTop: [63, 63, 70], rightBot: [113, 113, 122], rightText: [255, 255, 255],
+          leftTop: [28, 28, 32], leftBot: [40, 40, 46], leftText: [250, 250, 250],
+          rightTop: [82, 82, 91], rightBot: [161, 161, 170], rightText: [255, 255, 255],
           bokehA: '212, 212, 216', bokehB: '148, 163, 184'
         }
       };
 
-      // Menacing Crimson Warning Gradient for Virus Morph
-      const VIRUS_TOP_RGB = [127, 29, 29];   // #7f1d1d
+      const VIRUS_TOP_RGB = [153, 27, 27];   // #991b1b
       const VIRUS_MID_RGB = [220, 38, 38];   // #dc2626
       const VIRUS_BOT_RGB = [239, 68, 68];   // #ef4444
       const WHITE_RGB     = [255, 255, 255];
@@ -1217,214 +1241,214 @@
       const BUILTIN_PRESETS = [
         {
           id: 'p1',
-          label: '方向性A：サボり同期',
+          label: 'A① サボり同期との格差',
           title: '一緒にサボってた同期が別次元にいた',
           partner: '去年まで一緒にサボってた同期',
           preview: '今日飲みいこ',
-          lockTime: '21:14',
+          startClock: '21:14',
           theme: 'line',
-          endMode: 'instant_cut',
+          endMode: 'snap_dark',
           bgm: 3,
           baseCPM: 150,
           speedMult: 1.45,
           endHoldSec: 1.0,
-          script: `R: 今日飲みいこ
-L: ごめん今日むり
+          script: `R[21:14]: 今日飲みいこ
+L[21:15]: ごめん今日むり
 R: えめずらし
 R!: 課題？
-L: いや英語
+L[21:16]: いや英語
 R: は？急にどうしたw
 R!*: 俺らラク単とって適当に生きようって言ってたじゃん
-L...: わりぃ
+L...[21:18]: わりぃ
 L!: この3ヶ月だけ本気出してみたら
 L!: 見える景色まじで変わった
-R...: え
+R...[21:19]: え
 L: じゃあまた落ち着いたら
-R...: うん`,
+R...[21:21]: うん`,
           telop: '一緒にサボってたはずのあいつは、\nもうそこにいない。',
           loopWord: '一年後'
         },
         {
           id: 'p2',
-          label: '方向性A：すきぴ',
+          label: 'A② すきぴの残酷な本音',
           title: '好きな人に距離を置かれた本当の理由',
           partner: 'ずっと気になってた人',
           preview: 'ねえ今度の日曜あいてる？',
-          lockTime: '23:42',
+          startClock: '23:41',
           theme: 'insta',
-          endMode: 'instant_cut',
+          endMode: 'snap_dark',
           bgm: 4,
           baseCPM: 150,
           speedMult: 1.45,
           endHoldSec: 1.0,
-          script: `R: ねえ今度の日曜あいてる？
-L: ごめん
+          script: `R[23:41]: ねえ今度の日曜あいてる？
+L[23:44]: ごめん
 L!: ちょっと今バタバタしてて
-R: そっか
+R[23:45]: そっか
 R!: じゃあ来週とかは？
-L...: ごめん
+L...[23:49]: ごめん
 L!: しばらく二人で会うのはやめとく
-R: え なんかした？
-L: いや嫌いとかじゃないよ
+R[23:50]: え なんかした？
+L[23:51]: いや嫌いとかじゃないよ
 L!: ただ
 L!*: 毎回「明日やる」って言いながら
 L!*: 結局ずっとスマホ見て終わるの
 L!: 横で見ててちょっとしんどくなっちゃった
-R...: そっか
+R...[23:54]: そっか
 R!: ごめんね`,
           telop: '口だけの「変わる」は、\n一番大事な人から見抜かれる。',
           loopWord: '一年後'
         },
         {
           id: 'p3',
-          label: '方向性B：お前のスマホ',
-          title: '深夜2時、スマホからLINEが来た',
-          partner: 'お前のスマホ',
-          preview: 'おい 今日も4時間ありがとうな',
-          lockTime: '02:04',
-          theme: 'x',
-          endMode: 'instant_cut',
-          bgm: 2,
-          baseCPM: 150,
-          speedMult: 1.45,
-          endHoldSec: 1.0,
-          script: `L*: おい 今日も4時間ありがとうな
-R: は？誰だよ乗っ取り？
-L: 昨日も深夜2時まで一緒だったじゃん
-L!: 忘れたの？
-L!: 課題やるって言ってたのに
-L!*: 結局お前 俺のこと開いたよなw
-R: いやちょっと休憩しただけで
-L: その「ちょっと」
-L!: 今年もう1000時間超えたぞ
-R...: は？
-L: まあいいや
-L!*: 明日も寝る前ここで待ってるから`,
-          telop: '一番近くであなたを奪っているのは、\n今握っているそれ。',
-          loopWord: '一年後'
-        },
-        {
-          id: 'p4',
-          label: '方向性B：1年後の俺',
-          title: '2027年の自分から届いた警告',
-          partner: '2027年12月の俺',
-          preview: 'なあ 今年の目標まだ覚えてる？',
-          lockTime: '01:12',
-          theme: 'mono',
-          endMode: 'instant_cut',
-          bgm: 5,
-          baseCPM: 150,
-          speedMult: 1.45,
-          endHoldSec: 1.0,
-          script: `L: なあ 今年の目標まだ覚えてる？
-R: は？誰これ
-L: 1年後の俺
-R: 気持ちわる ブロックするぞ
-L: 待て
-L!*: どうせ今「明日から本気出す」って思ってるだろ
-R...: なんで知ってんの
-L: 俺も去年まったく同じこと言ってたから
-L!: そのまま365日溶けた
-L!: お前が今日スマホ置くかどうかで
-L!: 来年の俺が決まる
-R...: …
-L: 頼むわ そろそろ変えてくれ`,
-          telop: '1年後の自分は、\n今日のあなたをずっと見ている。',
-          loopWord: '一年後'
-        },
-        {
-          id: 'p5',
-          label: '正月連動①：90日変革',
-          title: '今年こそ変わると言った正月の末路',
-          partner: '1月1日の俺',
-          preview: '今年こそガチで90日で別人になるわ',
-          lockTime: '00:18',
-          theme: 'orange',
-          endMode: 'one_year',
-          bgm: 6,
-          baseCPM: 150,
-          speedMult: 1.45,
-          endHoldSec: 1.0,
-          script: `R: あけおめ
-R!: 今年こそガチで90日で別人になるわ
-L: おっ言ったなw
-R: 英語も筋トレも毎日やる
-R!: 計画表つくったし完璧
-L: すげえじゃん
-L!: じゃあ今日から？
-R*: いや三が日はさすがに休むだろw
-L: たしかに
-L!: 仕事始めもリズム整えるだけだしな
-R: それな
-R!*: 実質来週の月曜から本番だわ
-L: 計画立てた時点でもう上位だろw
-R...: まあな
-R!*: じゃあ月曜から本気出すわ`,
-          telop: '気合いで立てた計画は、\n始まる前に終わっている。',
-          loopWord: '一年後'
-        },
-        {
-          id: 'p6',
-          label: '正月連動②：Quitter\'s Day',
-          title: '新年の決意が16日で死ぬ瞬間',
-          partner: '1月16日の俺',
-          preview: '今年立てた目標まだ続いてる？',
-          lockTime: '23:19',
-          theme: 'line',
-          endMode: 'instant_cut',
-          bgm: 8,
-          baseCPM: 150,
-          speedMult: 1.45,
-          endHoldSec: 1.0,
-          script: `L: 今年立てた目標まだ続いてる？
-R*: いや昨日ちょっとサボった
-L: 1日抜けただけじゃん
-R: いや1回途切れると
-R!*: もうどうでもよくならん？
-L: わかる
-L!: 完璧にできないと萎えるよな
-R: それな
-R!*: 昨日も結局ベッドで3時間動画見てたわ
-L: 草 俺も
-L!*: まあ来月から切り替えるか
-R...: そうしよ`,
-          telop: '三日坊主の9割は、\nサボった日じゃなく「戻らない日」に終わる。',
-          loopWord: '一年後'
-        },
-        {
-          id: 'p7',
-          label: '原案リアルLINE版',
-          title: '今日くらいよくねが1年を溶かす',
-          partner: '大学の同じゼミのやつ',
-          preview: 'てか勉強してるだけで上位10%らしいぞ',
-          lockTime: '01:47',
+          label: 'A③ 大学のラク単と課題',
+          title: '提出2時間前のリアルな大学LINE',
+          partner: '同じゼミのツレ',
+          preview: 'なあ課題終わった？',
+          startClock: '23:48',
           theme: 'line',
           endMode: 'one_year',
           bgm: 1,
           baseCPM: 150,
           speedMult: 1.45,
           endHoldSec: 1.0,
-          script: `L: てか勉強してるだけで
-L!: 上位10%らしいぞ
-R: は？まじ？
-L: 動画で流れてきた
-R: 信憑性ゼロで草
-L: いやでも俺らバイトしてるしな
-L!*: 今日くらい休んでもいいじゃん
-R...: たしかに
-R!*: 疲れたし明日からやるわ
-L*: 今日はもう寝よ
-R: それな また明日な`,
-          telop: '悪い習慣って、意外と\n優しい声で、隣にいる。',
+          script: `L[23:48]: なあ課題終わった？
+R: いやまだ1文字も書いてない
+L: 草 俺も
+R*: てかこの授業ラク単だし
+R!*: どうせ適当に出せば通るっしょ
+L[00:12]: それな
+L!*: 一旦ショート動画10分だけ見よ
+R[01:18]: やば もう1時じゃん
+L[01:19]: 俺もずっと見てたわ
+R...[02:34]: もう今日むりだわ
+R!*: 明日早起きしてやるわ`,
+          telop: '「あと10分」が、\nあなたの3時間を静かに奪っていく。',
+          loopWord: '一年後'
+        },
+        {
+          id: 'p4',
+          label: 'B① お前のスマホからのLINE',
+          title: '深夜2時、スマホからLINEが来た',
+          partner: 'お前のスマホ',
+          preview: 'おい 今日も4時間ありがとうな',
+          startClock: '02:04',
+          theme: 'x',
+          endMode: 'snap_dark',
+          bgm: 2,
+          baseCPM: 150,
+          speedMult: 1.45,
+          endHoldSec: 1.0,
+          script: `L*[02:04]: おい 今日も4時間ありがとうな
+R: は？誰だよ乗っ取り？
+L[02:05]: 昨日も深夜2時まで一緒だったじゃん
+L!: 忘れたの？
+L!: 課題やるって言ってたのに
+L!*: 結局お前 俺のこと開いたよなw
+R[02:06]: いやちょっと休憩しただけで
+L: その「ちょっと」
+L!: 今年もう1000時間超えたぞ
+R...[02:07]: は？
+L[02:08]: まあいいや
+L!*: 明日も寝る前ここで待ってるから`,
+          telop: '一番近くであなたを奪っているのは、\n今握っているそれ。',
+          loopWord: '一年後'
+        },
+        {
+          id: 'p5',
+          label: 'B② 1年後の俺からの警告',
+          title: '2027年の自分から届いた警告',
+          partner: '2027年12月の俺',
+          preview: 'なあ 今年の目標まだ覚えてる？',
+          startClock: '01:12',
+          theme: 'mono',
+          endMode: 'snap_dark',
+          bgm: 5,
+          baseCPM: 150,
+          speedMult: 1.45,
+          endHoldSec: 1.0,
+          script: `L[01:12]: なあ 今年の目標まだ覚えてる？
+R: は？誰これ
+L[01:13]: 1年後の俺
+R: 気持ちわる ブロックするぞ
+L: 待て
+L!*: どうせ今「明日から本気出す」って思ってるだろ
+R...[01:14]: なんで知ってんの
+L[01:15]: 俺も去年まったく同じこと言ってたから
+L!: そのまま365日溶けた
+L!: お前が今日スマホ置くかどうかで
+L!: 来年の俺が決まる
+R...[01:17]: …
+L[01:18]: 頼むわ そろそろ変えてくれ`,
+          telop: '1年後の自分は、\n今日のあなたをずっと見ている。',
+          loopWord: '一年後'
+        },
+        {
+          id: 'p6',
+          label: 'B③ 正月90日変革の末路',
+          title: '今年こそ変わると言った正月の末路',
+          partner: '1月1日の俺',
+          preview: '今年こそガチで90日で別人になるわ',
+          startClock: '00:18',
+          theme: 'orange',
+          endMode: 'one_year',
+          bgm: 6,
+          baseCPM: 150,
+          speedMult: 1.45,
+          endHoldSec: 1.0,
+          script: `R[00:18]: あけおめ
+R!: 今年こそガチで90日で別人になるわ
+L: おっ言ったなw
+R[00:19]: 英語も筋トレも毎日やる
+R!: 計画表つくったし完璧
+L: すげえじゃん
+L!: じゃあ今日から？
+R*[00:20]: いや三が日はさすがに休むだろw
+L: たしかに
+L!: 仕事始めもリズム整えるだけだしな
+R[00:21]: それな
+R!*: 実質来週の月曜から本番だわ
+L: 計画立てた時点でもう上位だろw
+R...[00:22]: まあな
+R!*: じゃあ月曜から本気出すわ`,
+          telop: '気合いで立てた計画は、\n始まる前に終わっている。',
+          loopWord: '一年後'
+        },
+        {
+          id: 'p7',
+          label: 'B④ 三日坊主が終わる瞬間',
+          title: '新年の決意が16日で死ぬ瞬間',
+          partner: '1月16日の俺',
+          preview: '今年立てた目標まだ続いてる？',
+          startClock: '23:19',
+          theme: 'line',
+          endMode: 'snap_dark',
+          bgm: 8,
+          baseCPM: 150,
+          speedMult: 1.45,
+          endHoldSec: 1.0,
+          script: `L[23:19]: 今年立てた目標まだ続いてる？
+R*[23:20]: いや昨日ちょっとサボった
+L: 1日抜けただけじゃん
+R[23:21]: いや1回途切れると
+R!*: もうどうでもよくならん？
+L: わかる
+L!: 完璧にできないと萎えるよな
+R[23:22]: それな
+R!*: 昨日も結局ベッドで3時間動画見てたわ
+L: 草 俺も
+L!*[23:24]: まあ来月から切り替えるか
+R...[23:25]: そうしよ`,
+          telop: '三日坊主の9割は、\nサボった日じゃなく「戻らない日」に終わる。',
           loopWord: '一年後'
         }
       ];
 
       const AI_PROMPT_TEMPLATE = `以下のフォーマットそのままコピペできる形で、20〜30代のリアルなLINE会話台本を1本作ってください。
 【テーマ】：（ここにテーマを入力）
-【条件】：句読点なし、1吹き出し12文字前後、連投（L!:/R!:）と既読沈黙（L...:/R...:）を混ぜ、ここぞという誘惑セリフにだけ手動で *（L*: / R*:）を付けて🦠ウイルス変形を発動させ、説教臭ゼロで最後に背中が冷える余韻を残すこと。
+【条件】：句読点なし、1吹き出し12文字前後、時刻経過（[23:48]→[01:18]等）、連投（L!:/R!:）、既読沈黙（L...:/R...:）を混ぜ、ここぞという誘惑セリフにだけ手動で *（L*: / R*:）を付けて🦠ウイルス変形を発動させ、説教臭ゼロで最後に背中が冷える余韻を残すこと。
 
-タイトル: （中央バイブ＆上部タイトル帯テキスト）
+タイトル: （1コマ目から表示されるタイトル）
 相手: （🟢 相手: 〇〇 に表示される名前）
 通知: （ロック画面通知プレビュー）
 結び: （最後の問いかけテロップ。/ で2行分割）
@@ -1434,13 +1458,13 @@ BGM: 03
 速度: 1.45
 ラスト間隔: 1.0
 ---
-L: セリフ
-R*: 誘惑セリフ（手動🦠ウイルス変形）
+L[23:48]: セリフ
+R*[23:49]: 誘惑セリフ（手動🦠ウイルス変形）
 L!: 連投セリフ
-R...: 既読沈黙後のセリフ`;
+R...[01:15]: 既読沈黙後のセリフ`;
 
       /* =======================================================================
-         2. Safe Utilities & Self-Morphing SVG Bubble Geometry
+         2. Safe Utilities, Timestamp Engine & Self-Morphing SVG Bubble Geometry
          ======================================================================= */
       let toastTimer = null;
       function showToast(msg) {
@@ -1476,8 +1500,50 @@ R...: 既読沈黙後のセリフ`;
         } catch (e) {}
       }
 
+      // Strip any accidental stray timestamp prefix or leaked bracketed time from bubble text
+      function sanitizeBubbleText(str) {
+        return String(str || '')
+          .replace(/^\s*(?:\[\s*\d{1,2}\s*[:：]\s*\d{2}\s*\]|\d{1,2}\s*\]\s*[:：])\s*/g, '')
+          .trim();
+      }
+
+      function parseClockMinutes(str, fallbackMin = 23 * 60 + 41) {
+        const m = String(str || '').trim().match(/^(\d{1,2})\s*[:：]\s*(\d{2})$/);
+        if (!m) return fallbackMin;
+        const hh = Math.max(0, Math.min(23, parseInt(m[1], 10)));
+        const mm = Math.max(0, Math.min(59, parseInt(m[2], 10)));
+        return hh * 60 + mm;
+      }
+
+      function formatClockMinutes(totalMin) {
+        const norm = ((totalMin % 1440) + 1440) % 1440;
+        const hh = String(Math.floor(norm / 60)).padStart(2, '0');
+        const mm = String(norm % 60).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      // Compute displayTime for every message (respecting explicit HH:MM and auto-progressing empty ones)
+      function resolveMessageTimestamps(messages, startClockStr) {
+        let runningMin = parseClockMinutes(startClockStr, 23 * 60 + 41);
+        messages.forEach((m, idx) => {
+          const explicit = String(m.time || '').trim();
+          if (explicit && /^\d{1,2}\s*[:：]\s*\d{2}$/.test(explicit)) {
+            runningMin = parseClockMinutes(explicit, runningMin);
+            m.displayTime = formatClockMinutes(runningMin);
+          } else {
+            if (idx > 0) {
+              const prev = messages[idx - 1];
+              // Naturally advance +1 min on silence or every ~3rd non-burst message
+              if (m.mode === 'readPause') runningMin += 1;
+              else if (m.mode !== 'burst' && prev.side !== m.side && (idx % 3 === 0)) runningMin += 1;
+            }
+            m.displayTime = formatClockMinutes(runningMin);
+          }
+        });
+      }
+
       function buildCrispRoundedRectPath(w, h, side) {
-        const r = Math.min(18.5, h / 2, w / 2);
+        const r = Math.min(19, h / 2, w / 2);
         const rBL = side === 'left' ? Math.min(5, r) : r;
         const rBR = side === 'right' ? Math.min(5, r) : r;
         return `M ${r},0 H ${w - r} A ${r},${r} 0 0 1 ${w},${r} V ${h - rBR} A ${rBR},${rBR} 0 0 1 ${w - rBR},${h} H ${rBL} A ${rBL},${rBL} 0 0 1 0,${h - rBL} V ${r} A ${r},${r} 0 0 1 ${r},0 Z`;
@@ -2110,24 +2176,29 @@ R...: 既読沈黙後のセリフ`;
           pendingTimeouts = [];
         }
 
-        const BURST_FEEL_MULT = { tight: 0.86, standard: 1.00, relaxed: 1.18 };
+        // Reading Lock Pace Profiles (chars/sec + base comprehension buffer)
+        const READ_PACE_PROFILES = {
+          tight:    { cps: 5.8, base: 0.48 },
+          standard: { cps: 4.5, base: 0.62 },
+          relaxed:  { cps: 3.4, base: 0.80 }
+        };
 
         const state = {
           activePresetId: 'p1',
           deletedBuiltins: [],
           customPresets: [],
-          hookMode: 'vibe_drop',
-          endMode: 'instant_cut',
+          hookMode: 'vibe_dock',
+          endMode: 'snap_dark',
           aspectRatio: '9:16',
           baseCPM: 150,
           speedMult: 1.45,
+          readLockEnabled: true,
+          readPace: 'standard',
           endHoldSec: 1.0,
-          smartBurstEnabled: true,
-          burstFeel: 'standard',
           title: BUILTIN_PRESETS[0].title,
           partner: BUILTIN_PRESETS[0].partner,
           preview: BUILTIN_PRESETS[0].preview,
-          lockTime: BUILTIN_PRESETS[0].lockTime,
+          startClock: BUILTIN_PRESETS[0].startClock,
           messages: [],
           telop: BUILTIN_PRESETS[0].telop,
           loopWord: BUILTIN_PRESETS[0].loopWord,
@@ -2141,8 +2212,7 @@ R...: 既読沈黙後のセリフ`;
           loopCount: 1,
           elapsed: 0,
           spawnedCount: 0,
-          vibeDropStarted: false,
-          vibeLanded: false,
+          vibeStarted: false,
           vibeDocked: false,
           lockNotifDropped: false,
           lockScreenExited: false,
@@ -2154,13 +2224,14 @@ R...: 既読沈黙後のセリフ`;
           timeline: {}
         };
 
-        /* --- Script & Quick-Paste Parsing --- */
+        /* --- Script & Quick-Paste Parsing (Supports [HH:MM] + * / ! / ... in any order) --- */
         function serializeScriptLines(msgs) {
           return (msgs || []).map(m => {
             const p = m.side === 'left' ? 'L' : 'R';
             const mod = m.mode === 'burst' ? '!' : m.mode === 'readPause' ? '...' : '';
             const vTag = m.virus ? '*' : '';
-            return `${p}${mod}${vTag}: ${m.text}`;
+            const tTag = m.time && String(m.time).trim() ? `[${String(m.time).trim()}]` : '';
+            return `${p}${mod}${vTag}${tTag}: ${m.text}`;
           }).join('\n');
         }
 
@@ -2171,18 +2242,28 @@ R...: 既読沈黙後のセリフ`;
             let side = idx % 2 === 0 ? 'left' : 'right';
             let mode = 'normal';
             let virus = false;
+            let time = '';
             let text = line;
-            const m = line.match(/^([LlRr])([!.*]*)\s*[:：]\s*(.*)$/);
+
+            // Match L/R + any order of !, ..., *, [HH:MM] before the final delimiter : or ：
+            const m = line.match(/^([LlRr])((?:!|\.\.\.|\*|\[\s*\d{1,2}\s*[:：]\s*\d{2}\s*\])*)\s*[:：]\s*(.*)$/);
             if (m) {
               side = m[1].toLowerCase() === 'l' ? 'left' : 'right';
-              const flags = m[2] || '';
-              if (flags.includes('...')) mode = 'readPause';
-              else if (flags.includes('!')) mode = 'burst';
-              if (flags.includes('*')) virus = true;
-              text = m[3];
+              let meta = m[2] || '';
+              const tm = meta.match(/\[\s*(\d{1,2}\s*[:：]\s*\d{2})\s*\]/);
+              if (tm) {
+                time = tm[1].replace('：', ':').replace(/\s+/g, '');
+                meta = meta.replace(tm[0], '');
+              }
+              if (meta.includes('...')) mode = 'readPause';
+              else if (meta.includes('!')) mode = 'burst';
+              if (meta.includes('*')) virus = true;
+              text = sanitizeBubbleText(m[3]);
+            } else {
+              text = sanitizeBubbleText(line);
             }
             const charCount = text.replace(/\s+/g, '').length;
-            parsed.push({ side, mode, virus, text, charCount });
+            parsed.push({ side, mode, virus, time, displayTime: '', text, charCount });
           });
           return parsed;
         }
@@ -2190,13 +2271,13 @@ R...: 既読沈黙後のセリフ`;
         function normalizeEndMode(raw) {
           const v = String(raw || '').trim().toLowerCase();
           if (!v) return null;
-          if (v.includes('即') || v.includes('instant')) return 'instant_cut';
+          if (v.includes('即') || v.includes('snap') || v.includes('instant')) return 'snap_dark';
           if (v.includes('一年後') || v.includes('one_year') || v.includes('oneyear')) return 'one_year';
           if (v.includes('電源') || v.includes('power')) return 'power_off';
           return null;
         }
         function endModeToJp(mode) {
-          if (mode === 'instant_cut') return '即カチャッ';
+          if (mode === 'snap_dark') return '即カチャッ';
           if (mode === 'one_year') return '一年後';
           return '電源オフ暗転';
         }
@@ -2226,7 +2307,7 @@ R...: 既読沈黙後のセリフ`;
             const line = rawLine.trim();
             if (!line) continue;
             if (/^-{3,}$/.test(line)) { inChat = true; continue; }
-            if (!inChat && /^([LlRr])([!.*]*)\s*[:：]/.test(line)) { inChat = true; }
+            if (!inChat && /^([LlRr])(?:!|\.\.\.|\*|\[\s*\d{1,2}\s*[:：]\s*\d{2}\s*\])*\s*[:：]/.test(line)) { inChat = true; }
 
             if (!inChat) {
               const hm = line.match(/^#?\s*([^:：]+?)\s*[:：]\s*(.+)$/);
@@ -2288,13 +2369,13 @@ ${serializeScriptLines(state.messages)}`;
               aspectRatio: state.aspectRatio,
               baseCPM: state.baseCPM,
               speedMult: state.speedMult,
+              readLockEnabled: state.readLockEnabled,
+              readPace: state.readPace,
               endHoldSec: state.endHoldSec,
-              smartBurstEnabled: state.smartBurstEnabled,
-              burstFeel: state.burstFeel,
               title: state.title,
               partner: state.partner,
               preview: state.preview,
-              lockTime: state.lockTime,
+              startClock: state.startClock,
               telop: state.telop,
               loopWord: state.loopWord,
               script: serializeScriptLines(state.messages),
@@ -2331,7 +2412,7 @@ ${serializeScriptLines(state.messages)}`;
           }
         }
 
-        /* --- Timeline, Smart Burst & Last-Message Hold Delay --- */
+        /* --- Strict Full-Reading Lock Timeline Engine (ALL Messages) --- */
         function updateCenterDropOffset() {
           const h = stageEl.clientHeight || 640;
           const ratio = state.aspectRatio === '16:9' ? 0.34 : 0.36;
@@ -2339,85 +2420,94 @@ ${serializeScriptLines(state.messages)}`;
         }
 
         function computeTimeline() {
-          const baseCPS = state.baseCPM / 60;
+          resolveMessageTimestamps(state.messages, state.startClock);
+
           const effectiveCPM = state.baseCPM * state.speedMult;
           const effectiveCPS = effectiveCPM / 60;
-          const feelMult = BURST_FEEL_MULT[state.burstFeel] || 1.0;
+          const pace = READ_PACE_PROFILES[state.readPace] || READ_PACE_PROFILES.standard;
 
           const hm = state.hookMode;
-          const isLockHook = (hm === 'lock_only' || hm === 'both');
+          const isLockHook = (hm === 'lockscreen' || hm === 'both');
           let chatStartAt = 0.0;
-          if (hm === 'vibe_drop') chatStartAt = 2.55;
+          if (hm === 'vibe_dock') chatStartAt = 1.95; // Instant 0.00s vibration -> dock at 1.35s -> chat at 1.95s
           else if (isLockHook) chatStartAt = 1.45;
 
           let t = chatStartAt;
-          let burstRunIndex = 1;
 
           state.messages.forEach((m, idx) => {
             if (idx === 0) {
               m.waitSec = 0;
-              m.time = isLockHook ? -1 : chatStartAt;
-              m.pacingNote = isLockHook ? '🔔 既着1通目（通知で受信済み）' : (m.virus ? '🦠 1通目(ウイルス設定)' : '1通目開始');
-              burstRunIndex = 1;
+              m.timeSec = isLockHook ? -1 : chatStartAt;
+              m.pacingNote = isLockHook ? '🔔 既着1通目（通知で受信済み）' : (m.virus ? '🦠 1通目(ウイルス)' : '1通目開始');
             } else {
               const prev = state.messages[idx - 1];
-              const isSameSpeaker = (prev.side === m.side);
-              const isBurst = (m.mode === 'burst') || (isSameSpeaker && m.mode !== 'readPause');
-              burstRunIndex = isSameSpeaker ? burstRunIndex + 1 : 1;
+              const isBurst = (m.mode === 'burst');
 
-              let waitSec = 1.0;
+              // 1. Typing delay for current message
+              let typingDelay = (m.charCount / effectiveCPS) + (isBurst ? 0.25 : 0.38);
+              if (m.mode === 'readPause') {
+                typingDelay = Math.max(typingDelay, 1.50);
+              }
 
-              if (idx === 1 && isLockHook) {
-                waitSec = 0.72;
-                m.pacingNote = `💬 既着1通目への返信開始: ${waitSec.toFixed(2)}s`;
-              } else if (m.mode === 'readPause') {
-                waitSec = 1.50 + Math.min(0.25, m.charCount * 0.02);
-                m.pacingNote = `🤫 既読沈黙: ${waitSec.toFixed(2)}s`;
-              } else if (isBurst) {
-                if (state.smartBurstEnabled) {
-                  const prevReadTime = Math.max(0.75, (0.48 + prev.charCount * 0.056) / (state.speedMult / 1.45));
-                  const burstTypeTime = ((m.charCount / baseCPS) * 0.62 + 0.40) / state.speedMult;
-                  const stackBreath = burstRunIndex <= 2 ? 0.00 : (burstRunIndex === 3 ? 0.16 : 0.30);
-                  const rawBurst = (Math.max(prevReadTime, burstTypeTime) + stackBreath) * feelMult;
-                  waitSec = Math.max(0.84, Math.min(2.65, rawBurst));
-                  m.pacingNote = `🛡️ 連投ケア(${burstRunIndex}通目): ${waitSec.toFixed(2)}s`;
-                } else {
-                  const typeSec = m.charCount / effectiveCPS;
-                  waitSec = Math.min(0.60, Math.max(0.42, 0.34 + typeSec * 0.25));
-                  m.pacingNote = `⚡ 高速連投: ${waitSec.toFixed(2)}s`;
+              // 2. Strict Full-Reading Lock from PREVIOUS message (applies to ALL transitions!)
+              let prevMinRead = 0;
+              if (state.readLockEnabled) {
+                prevMinRead = pace.base + (prev.charCount / pace.cps);
+                if (prev.virus) {
+                  // Never advance until virus morph (1.95s) finishes AND viewer finishes reading
+                  prevMinRead = Math.max(prevMinRead + 0.35, 2.05);
                 }
-              } else {
-                const typeSec = m.charCount / effectiveCPS;
-                waitSec = Math.max(0.92, typeSec + 0.35);
-                m.pacingNote = `⚡ 通常返信: ${waitSec.toFixed(2)}s (${m.charCount}字)`;
+              } else if (prev.virus) {
+                prevMinRead = 1.95;
               }
 
-              if (idx === 1 && !isLockHook) {
-                waitSec = Math.max(1.90, Math.min(2.15, Math.max(waitSec, 1.95)));
-                m.pacingNote = `📌 1通目ホールド保証: ${waitSec.toFixed(2)}s`;
+              let waitSec = Math.max(typingDelay, prevMinRead);
+
+              // Special guarantee: Message #1 always holds >= 2.0s (or 0.85s if pre-delivered via lockscreen)
+              if (idx === 1) {
+                if (isLockHook) {
+                  waitSec = Math.max(0.85, prevMinRead * 0.65);
+                  m.pacingNote = `💬 既着1通目への返信 (${waitSec.toFixed(2)}s)`;
+                } else {
+                  waitSec = Math.max(waitSec, 2.00);
+                  m.pacingNote = `📌 1通目読了ホールド (${waitSec.toFixed(2)}s)`;
+                }
+              } else if (m.mode === 'readPause') {
+                waitSec = Math.max(waitSec, 1.50);
+                m.pacingNote = `🤫 既読沈黙 (${waitSec.toFixed(2)}s)`;
+              } else if (prev.virus) {
+                m.pacingNote = `🦠 変形完了＆読了待機 (${waitSec.toFixed(2)}s)`;
+              } else if (state.readLockEnabled) {
+                m.pacingNote = `🛡️ 読了ロック (${waitSec.toFixed(2)}s / 前${prev.charCount}字)`;
+              } else {
+                m.pacingNote = `⚡ 入力速度 (${waitSec.toFixed(2)}s)`;
               }
-              if (m.virus) m.pacingNote = `🦠 ウイルス待機: ${waitSec.toFixed(2)}s (${m.charCount}字)`;
 
               m.waitSec = waitSec;
               t += waitSec;
-              m.time = t;
+              m.timeSec = t;
             }
           });
 
           const lastMsg = state.messages.length ? state.messages[state.messages.length - 1] : null;
-          const lastMsgTime = lastMsg ? Math.max(chatStartAt, lastMsg.time) : chatStartAt;
-          // Natural read time for final message (if virus morph is ON, wait 1.95s for full morph cycle) + user-selected 1.0-2.0s hold
-          const lastBaseRead = lastMsg
-            ? (lastMsg.virus ? 1.95 : Math.min(0.70, Math.max(0.40, 0.32 + lastMsg.charCount * 0.032)))
-            : 0.40;
-          const endTriggerAt = lastMsgTime + lastBaseRead + state.endHoldSec;
+          const lastMsgTime = lastMsg ? Math.max(chatStartAt, lastMsg.timeSec) : chatStartAt;
+          let lastReadSec = 0.50;
+          if (lastMsg) {
+            lastReadSec = state.readLockEnabled ? (pace.base + lastMsg.charCount / pace.cps) : 0.45;
+            if (lastMsg.virus) lastReadSec = Math.max(lastReadSec, 1.95);
+          }
+          const endTriggerAt = lastMsgTime + lastReadSec + state.endHoldSec;
 
           const tl = {
-            hm, isLockHook, vibeLandAt: 0.36, vibeDockAt: 1.85, lockNotifDropAt: 0.08, lockExitAt: 1.25,
-            chatStartAt, lastMsgTime
+            hm, isLockHook,
+            vibeDockAt: 1.35,
+            lockNotifDropAt: 0.08,
+            lockExitAt: 1.25,
+            chatStartAt,
+            lastMsgTime
           };
 
-          if (state.endMode === 'instant_cut') {
+          if (state.endMode === 'snap_dark') {
             tl.clickOffAt = endTriggerAt;
             tl.qInAt = tl.clickOffAt + 0.42;
             tl.qOutAt = tl.qInAt + 2.55;
@@ -2440,7 +2530,7 @@ ${serializeScriptLines(state.messages)}`;
           state.timeline = tl;
           quickSpeedBadge.textContent = `${effectiveCPM.toFixed(1)}字/分 (${effectiveCPS.toFixed(2)}字/秒)`;
           estDurationBadge.textContent = `予想尺: 約${tl.totalDuration.toFixed(1)}秒`;
-          liveSpeedReadout.textContent = `ラスト余韻: ${state.endHoldSec.toFixed(1)}s | 約${tl.totalDuration.toFixed(1)}秒`;
+          liveSpeedReadout.textContent = `${state.aspectRatio} | 余韻${state.endHoldSec.toFixed(1)}s | 約${tl.totalDuration.toFixed(1)}秒`;
         }
 
         function updateNextBubbleReadout(forceVirusFlash = false) {
@@ -2459,7 +2549,7 @@ ${serializeScriptLines(state.messages)}`;
             const next = state.messages[state.spawnedCount];
             liveNextReadout.textContent = next.pacingNote || `次: ${next.charCount}字`;
           } else {
-            liveNextReadout.textContent = `最終行読了中 (余韻 ${state.endHoldSec.toFixed(1)}s) → 暗転`;
+            liveNextReadout.textContent = `最終行読了＋余韻(${state.endHoldSec.toFixed(1)}s) → 暗転`;
           }
         }
 
@@ -2492,7 +2582,7 @@ ${serializeScriptLines(state.messages)}`;
           });
         }
 
-        /* --- One-Tap Manual 🦠 Toggle & Per-Message Editor Renderer --- */
+        /* --- One-Tap Manual 🦠 Toggle & Per-Message Editor (with Individual HH:MM) --- */
         function toggleMessageVirusAt(index) {
           if (index < 0 || index >= state.messages.length) return;
           const msg = state.messages[index];
@@ -2534,16 +2624,37 @@ ${serializeScriptLines(state.messages)}`;
             const sideBtn = document.createElement('button');
             sideBtn.type = 'button';
             sideBtn.className = `mini-toggle ${m.side === 'left' ? 'side-l' : 'side-r'}`;
-            sideBtn.textContent = `${idx + 1}. ${m.side === 'left' ? 'L (相手)' : 'R (自分)'}`;
+            sideBtn.textContent = `${idx + 1}. ${m.side === 'left' ? 'L' : 'R'}`;
             sideBtn.addEventListener('click', () => {
               m.side = m.side === 'left' ? 'right' : 'left';
               computeTimeline(); syncAllUI(true, false); renderMessageEditorList(); saveState();
             });
 
+            // Per-bubble Timestamp Input
+            const timeInput = document.createElement('input');
+            timeInput.type = 'text';
+            timeInput.className = 'mini-time-input';
+            timeInput.placeholder = m.displayTime || '自動';
+            timeInput.value = m.time || '';
+            timeInput.title = '個別時刻 (例: 01:52 / 空欄で自動進行)';
+            timeInput.addEventListener('input', (e) => {
+              m.time = e.target.value.trim();
+              computeTimeline();
+              // Update live bubbles timestamps if visible
+              activeBubbles.forEach(b => {
+                if (state.messages[b.msgIndex] && b.timeEl) {
+                  b.timeEl.textContent = state.messages[b.msgIndex].displayTime;
+                }
+              });
+              syncAllUI(true, false);
+              saveState();
+            });
+
             const burstBtn = document.createElement('button');
             burstBtn.type = 'button';
             burstBtn.className = `mini-toggle ${m.mode === 'burst' ? 'flag-on' : ''}`;
-            burstBtn.textContent = '! 連投';
+            burstBtn.textContent = '!';
+            burstBtn.title = '連投';
             burstBtn.addEventListener('click', () => {
               m.mode = m.mode === 'burst' ? 'normal' : 'burst';
               computeTimeline(); syncAllUI(true, false); renderMessageEditorList(); saveState();
@@ -2552,7 +2663,8 @@ ${serializeScriptLines(state.messages)}`;
             const silenceBtn = document.createElement('button');
             silenceBtn.type = 'button';
             silenceBtn.className = `mini-toggle ${m.mode === 'readPause' ? 'flag-on' : ''}`;
-            silenceBtn.textContent = '... 沈黙';
+            silenceBtn.textContent = '...';
+            silenceBtn.title = '既読沈黙';
             silenceBtn.addEventListener('click', () => {
               m.mode = m.mode === 'readPause' ? 'normal' : 'readPause';
               computeTimeline(); syncAllUI(true, false); renderMessageEditorList(); saveState();
@@ -2597,7 +2709,7 @@ ${serializeScriptLines(state.messages)}`;
               computeTimeline(); syncAllUI(true, false); renderMessageEditorList(); saveState();
             });
 
-            ctrl.append(sideBtn, burstBtn, silenceBtn, virusBtn, spacer, upBtn, downBtn, delBtn);
+            ctrl.append(sideBtn, timeInput, burstBtn, silenceBtn, virusBtn, spacer, upBtn, downBtn, delBtn);
 
             const txtInput = document.createElement('input');
             txtInput.type = 'text';
@@ -2617,7 +2729,7 @@ ${serializeScriptLines(state.messages)}`;
         function syncAllUI(updatePasteArea = true, updateDetailInputs = true) {
           titleBarInner.textContent = state.title;
           partnerPillText.textContent = state.partner;
-          $('lockTimeDisplay').textContent = state.lockTime;
+          $('lockTimeDisplay').textContent = (state.messages[0] && state.messages[0].displayTime) || state.startClock;
           $('lockSenderDisplay').textContent = state.partner;
           $('lockPreviewDisplay').textContent = state.preview || (state.messages[0] ? state.messages[0].text : '');
 
@@ -2625,7 +2737,7 @@ ${serializeScriptLines(state.messages)}`;
             $('detailTitleInput').value = state.title;
             $('detailPartnerInput').value = state.partner;
             $('detailPreviewInput').value = state.preview;
-            $('detailTimeInput').value = state.lockTime;
+            $('detailTimeInput').value = state.startClock;
             $('detailLoopInput').value = state.loopWord;
             $('detailTelopInput').value = state.telop;
           }
@@ -2636,11 +2748,13 @@ ${serializeScriptLines(state.messages)}`;
           $('endHoldVal').textContent = `${state.endHoldSec.toFixed(1)}秒`;
           document.querySelectorAll('.base-speed-btn').forEach(b => b.classList.toggle('active-orange', parseFloat(b.dataset.cpm) === state.baseCPM));
 
-          const sbBtn = $('smartBurstToggle');
-          sbBtn.textContent = state.smartBurstEnabled ? '🛡️ 連投スマート間合い: ON' : '🛡️ 連投スマート間合い: OFF';
-          sbBtn.classList.toggle('active-emerald', state.smartBurstEnabled);
-          $('burstFeelWrap').style.opacity = state.smartBurstEnabled ? '1' : '0.42';
-          document.querySelectorAll('.feel-btn').forEach(b => b.classList.toggle('active-emerald', b.dataset.feel === state.burstFeel));
+          const rlBtn = $('readLockToggle');
+          rlBtn.textContent = state.readLockEnabled
+            ? '🛡️ 読了完了ロック（前の1通を読み切るまで次を出さない）: ON'
+            : '🛡️ 読了完了ロック: OFF';
+          rlBtn.classList.toggle('active-emerald', state.readLockEnabled);
+          $('readPaceWrap').style.opacity = state.readLockEnabled ? '1' : '0.42';
+          document.querySelectorAll('.pace-btn').forEach(b => b.classList.toggle('active-emerald', b.dataset.pace === state.readPace));
 
           document.querySelectorAll('.hook-btn').forEach(b => b.classList.toggle('active-rose', b.dataset.hook === state.hookMode));
           document.querySelectorAll('.end-btn').forEach(b => b.classList.toggle('active', b.dataset.end === state.endMode));
@@ -2654,7 +2768,7 @@ ${serializeScriptLines(state.messages)}`;
           refreshAllBubblesTheme();
 
           safeZoneOverlay.classList.toggle('visible', state.safeZone);
-          $('safeZoneToggle').textContent = state.safeZone ? 'UIセーフティ枠ガイド (TikTok/Reels): ON' : 'UIセーフティ枠ガイド (TikTok/Reels): OFF';
+          $('safeZoneToggle').textContent = state.safeZone ? '📐 UI枠ガイド (TikTok/Reels): ON' : '📐 UI枠ガイド (TikTok/Reels): OFF';
           $('safeZoneToolbarBtn').style.borderColor = state.safeZone ? 'rgba(244,63,94,0.85)' : '';
 
           const track = BGM_TRACKS.find(t => t.id === sound.trackId);
@@ -2680,7 +2794,7 @@ ${serializeScriptLines(state.messages)}`;
           if (cfg.title) state.title = cfg.title;
           if (cfg.partner) state.partner = cfg.partner;
           if (cfg.telop) state.telop = cfg.telop;
-          if (cfg.lockTime) state.lockTime = cfg.lockTime;
+          if (cfg.startClock) state.startClock = cfg.startClock;
           if (cfg.loopWord) state.loopWord = cfg.loopWord;
           if (cfg.endMode) state.endMode = cfg.endMode;
           if (cfg.theme && THEME_PALETTES[cfg.theme]) state.theme = cfg.theme;
@@ -2698,21 +2812,20 @@ ${serializeScriptLines(state.messages)}`;
           computeTimeline();
           syncAllUI(true, true);
           renderMessageEditorList();
-          updateNextBubbleReadout(false);
+          resetCycle(true);
           if (shouldSave) saveState();
 
           if (autoPlay) {
             sound.init();
             startOverlay.classList.add('hidden-overlay');
             state.startedOnce = true;
-            resetCycle(true);
             state.isPlaying = true;
             sound.startSequencer();
             updatePlayPauseUI();
           }
         }
 
-        /* --- 3D Bubble Spawning (Exact-Fit Self-Morphing SVG Body) --- */
+        /* --- 3D Bubble Spawning (Exact-Fit Self-Morphing SVG Body + Per-Bubble Timestamp) --- */
         function setCameraTarget(side, virusBoost = false) {
           const s = state.cameraSway;
           const vMult = virusBoost ? 1.25 : 1.0;
@@ -2791,25 +2904,24 @@ ${serializeScriptLines(state.messages)}`;
 
           const textEl = document.createElement('div');
           textEl.className = 'bubble-text';
-          textEl.textContent = msg.text;
+          textEl.textContent = sanitizeBubbleText(msg.text);
           textEl.style.color = `rgb(${nTxt[0]},${nTxt[1]},${nTxt[2]})`;
 
           bubble.append(svg, textEl);
 
           const meta = document.createElement('div');
           meta.className = 'msg-meta';
+          const timeTag = document.createElement('span');
+          timeTag.textContent = msg.displayTime || state.startClock;
+
           if (isRight) {
             const readTag = document.createElement('span');
             readTag.className = 'read-tag'; readTag.textContent = '既読';
-            const timeTag = document.createElement('span');
-            timeTag.textContent = state.lockTime;
             meta.append(readTag, timeTag);
             row.append(meta, bubble);
             if (silentPreDeliver) readTag.classList.add('visible');
             else scheduleTimeout(() => readTag.classList.add('visible'), 300);
           } else {
-            const timeTag = document.createElement('span');
-            timeTag.textContent = state.lockTime;
             meta.appendChild(timeTag);
             row.append(bubble, meta);
           }
@@ -2818,7 +2930,7 @@ ${serializeScriptLines(state.messages)}`;
 
           const bw = Math.max(44, bubble.offsetWidth);
           const bh = Math.max(36, bubble.offsetHeight);
-          const rx = Math.min(18.5, bh / 2, bw / 2);
+          const rx = Math.min(19, bh / 2, bw / 2);
           svg.setAttribute('viewBox', `0 0 ${bw} ${bh}`);
           bodyPath.setAttribute('d', buildCrispRoundedRectPath(bw, bh, msg.side));
           tailPath.setAttribute('d', buildBubbleTailPath(bw, bh, msg.side));
@@ -2829,7 +2941,7 @@ ${serializeScriptLines(state.messages)}`;
           const rowCenterInTrack = row.offsetTop + row.offsetHeight / 2;
 
           const bubbleObj = {
-            row, bubble, svg, bodyPath, tailPath, stopTop, stopMid, stopBot, textEl,
+            row, bubble, svg, bodyPath, tailPath, stopTop, stopMid, stopBot, textEl, timeEl: timeTag,
             bw, bh, basePts, side: msg.side, msgIndex,
             entrySpring: new Spring(silentPreDeliver ? 0.0 : 1.0, 96, 14.5),
             isVirus,
@@ -2957,6 +3069,7 @@ ${serializeScriptLines(state.messages)}`;
           chatPlane.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
         }
 
+        /* --- Frame-1 (0.00s) Instant Title Visibility Reset --- */
         function resetCycle(resetLoopCounter = false) {
           clearAllPendingTimeouts();
           if (resetLoopCounter) state.loopCount = 1;
@@ -2964,8 +3077,7 @@ ${serializeScriptLines(state.messages)}`;
 
           state.elapsed = 0;
           state.spawnedCount = 0;
-          state.vibeDropStarted = false;
-          state.vibeLanded = false;
+          state.vibeStarted = false;
           state.vibeDocked = false;
           state.lockNotifDropped = false;
           state.lockScreenExited = false;
@@ -2993,24 +3105,27 @@ ${serializeScriptLines(state.messages)}`;
           vibeBackdrop.classList.remove('active');
           lockNotif.classList.remove('dropped');
           lockScreen.classList.remove('active', 'exiting');
-          titleBarWrap.classList.remove('pre-drop', 'center-landed', 'docked', 'visible', 'is-blurred');
+          titleBarWrap.classList.remove('hidden-title', 'center-instant', 'docked', 'visible', 'is-blurred');
           titleCardShell.classList.remove('shaking');
           partnerPill.classList.remove('visible');
 
           const hm = state.hookMode;
-          titleCardShell.style.display = (hm === 'none' || hm === 'lock_only') ? 'none' : '';
+          titleCardShell.style.display = (hm === 'off') ? 'none' : '';
 
-          if (hm === 'vibe_drop') {
+          if (hm === 'vibe_dock') {
+            // FRAME 1 (0.00s): Title is ALREADY visible at opacity 1 in center with 4-side theme border!
             vibeBackdrop.classList.add('active');
-            titleBarWrap.classList.add('pre-drop');
-            void titleBarWrap.offsetWidth;
-          } else if (hm === 'lock_only' || hm === 'both') {
+            titleBarWrap.classList.add('center-instant');
+          } else if (hm === 'lockscreen' || hm === 'both') {
+            // FRAME 1 (0.00s): Title is ALREADY visible at top above lockscreen!
             lockScreen.classList.add('active');
+            titleBarWrap.classList.add('visible');
             if (state.messages.length > 0) {
               spawnBubble(state.messages[0], 0, true);
               state.spawnedCount = 1;
             }
           } else {
+            // top_only or off
             titleBarWrap.classList.add('visible');
             partnerPill.classList.add('visible');
           }
@@ -3059,26 +3174,20 @@ ${serializeScriptLines(state.messages)}`;
             state.elapsed += dt;
             const tl = state.timeline;
 
-            if (tl.hm === 'vibe_drop') {
-              if (!state.vibeDropStarted) {
-                state.vibeDropStarted = true;
-                titleBarWrap.classList.remove('pre-drop');
-                titleBarWrap.classList.add('center-landed');
-                phaseLabel.textContent = 'テーマ中央降下中…';
-              }
-              if (state.elapsed >= tl.vibeLandAt && !state.vibeLanded) {
-                state.vibeLanded = true;
+            if (tl.hm === 'vibe_dock') {
+              if (!state.vibeStarted) {
+                state.vibeStarted = true;
                 void titleCardShell.offsetWidth;
                 titleCardShell.classList.add('shaking');
                 sound.playHeavyPhoneVibrate();
-                phaseLabel.textContent = '📳 中央重厚バイブ（4辺枠）';
+                phaseLabel.textContent = '📳 0.00s 題名中央バイブ（4辺枠）';
               }
               if (state.elapsed >= tl.vibeDockAt && !state.vibeDocked) {
                 state.vibeDocked = true;
                 vibeBackdrop.classList.remove('active');
-                titleBarWrap.classList.remove('center-landed');
+                titleBarWrap.classList.remove('center-instant');
                 titleBarWrap.classList.add('docked');
-                scheduleTimeout(() => partnerPill.classList.add('visible'), 340);
+                scheduleTimeout(() => partnerPill.classList.add('visible'), 320);
                 phaseLabel.textContent = '上部帰着（左辺のみ）→ 🟢相手';
               }
             } else if (tl.isLockHook) {
@@ -3092,7 +3201,6 @@ ${serializeScriptLines(state.messages)}`;
                 state.lockScreenExited = true;
                 lockScreen.classList.remove('active');
                 lockScreen.classList.add('exiting');
-                titleBarWrap.classList.add('visible');
                 partnerPill.classList.add('visible');
                 phaseLabel.textContent = '既着1通目表示 → 返信待機';
               }
@@ -3100,8 +3208,8 @@ ${serializeScriptLines(state.messages)}`;
 
             while (
               state.spawnedCount < state.messages.length &&
-              state.messages[state.spawnedCount].time >= 0 &&
-              state.elapsed >= state.messages[state.spawnedCount].time
+              state.messages[state.spawnedCount].timeSec >= 0 &&
+              state.elapsed >= state.messages[state.spawnedCount].timeSec
             ) {
               const idx = state.spawnedCount;
               const m = state.messages[idx];
@@ -3113,12 +3221,12 @@ ${serializeScriptLines(state.messages)}`;
               phaseLabel.textContent = `チャット展開 (${state.spawnedCount}/${state.messages.length})`;
             }
 
-            if (state.endMode === 'instant_cut') {
+            if (state.endMode === 'snap_dark') {
               if (state.elapsed >= tl.clickOffAt && !state.endStep1) {
                 state.endStep1 = true;
                 finaleCurtain.classList.add('screen-off-under');
                 oledFlash.classList.add('fire');
-                titleBarWrap.classList.remove('visible', 'docked');
+                titleBarWrap.classList.add('hidden-title');
                 sound.dropBgmForClimax(true);
                 sound.playIphonePowerOff();
                 phaseLabel.textContent = '📱 即カチャッ暗転';
@@ -3159,7 +3267,7 @@ ${serializeScriptLines(state.messages)}`;
                 finaleCurtain.classList.add('screen-off');
                 oledFlash.classList.add('fire');
                 sound.playIphonePowerOff();
-                phaseLabel.textContent = '🔌 カチャッ電源オフ暗転';
+                phaseLabel.textContent = '📱 電源オフ暗転';
               }
             } else {
               if (state.elapsed >= tl.blurAt && !state.endStep1) {
@@ -3206,7 +3314,7 @@ ${serializeScriptLines(state.messages)}`;
               } else {
                 state.loopCount += 1;
                 resetCycle(false);
-                if (tl.hm === 'top_only' || tl.hm === 'none') {
+                if (tl.hm === 'top_only' || tl.hm === 'off') {
                   if (state.messages.length > 0) {
                     spawnBubble(state.messages[0], 0, false);
                     state.spawnedCount = 1;
@@ -3295,7 +3403,7 @@ ${serializeScriptLines(state.messages)}`;
             state.isPlaying = true;
             sound.startSequencer();
             updatePlayPauseUI();
-            if (state.hookMode === 'top_only' || state.hookMode === 'none') {
+            if (state.hookMode === 'top_only' || state.hookMode === 'off') {
               if (state.messages.length > 0) {
                 spawnBubble(state.messages[0], 0, false);
                 state.spawnedCount = 1;
@@ -3306,7 +3414,7 @@ ${serializeScriptLines(state.messages)}`;
 
         async function startDirectWebmRecording() {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === 'undefined') {
-            showToast('iPhone/iPadではOSの「画面収録」＋「3秒カウントダウン自動開始」をご利用ください');
+            showToast('iPhone/iPadではOSの「画面収録」＋「3秒カウントダウン自動録画開始」をご利用ください');
             return;
           }
           try {
@@ -3318,7 +3426,7 @@ ${serializeScriptLines(state.messages)}`;
               const blob = new Blob(chunks, { type: 'video/webm' });
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
-              a.href = url; a.download = `chat_loop_v11_4_${Date.now()}.webm`; a.click();
+              a.href = url; a.download = `chat_loop_v11_5_${Date.now()}.webm`; a.click();
               URL.revokeObjectURL(url);
               stream.getTracks().forEach(t => t.stop());
               showToast('✓ WebM動画をダウンロードしました');
@@ -3437,8 +3545,8 @@ ${serializeScriptLines(state.messages)}`;
           showToast('🚀 1発反映して再生を開始しました');
         });
 
-        $('copyAiPromptBtn').addEventListener('click', () => copyTextSafe(AI_PROMPT_TEMPLATE, '📋 AI台本フォーマットをコピーしました'));
-        $('exportCurrentBtn').addEventListener('click', () => copyTextSafe(serializeCurrentToPasteFormat(), '📋 現在の設定をコピペ形式でコピーしました'));
+        $('copyAiPromptBtn').addEventListener('click', () => copyTextSafe(AI_PROMPT_TEMPLATE, '📋 AIフォーマットをコピーしました'));
+        $('exportCurrentBtn').addEventListener('click', () => copyTextSafe(serializeCurrentToPasteFormat(), '📤 現在の設定をコピペ形式でコピーしました'));
 
         $('saveMyScriptBtn').addEventListener('click', () => {
           const newId = 'custom_' + Date.now();
@@ -3448,7 +3556,7 @@ ${serializeScriptLines(state.messages)}`;
             title: state.title,
             partner: state.partner,
             preview: state.preview,
-            lockTime: state.lockTime,
+            startClock: state.startClock,
             theme: state.theme,
             endMode: state.endMode,
             bgm: sound.trackId,
@@ -3477,10 +3585,13 @@ ${serializeScriptLines(state.messages)}`;
           state.title = $('detailTitleInput').value;
           state.partner = $('detailPartnerInput').value;
           state.preview = $('detailPreviewInput').value;
-          state.lockTime = $('detailTimeInput').value || '21:14';
+          state.startClock = $('detailTimeInput').value || '23:41';
           state.loopWord = $('detailLoopInput').value || '一年後';
           state.telop = $('detailTelopInput').value;
-          computeTimeline(); syncAllUI(true, false); saveState();
+          computeTimeline();
+          syncAllUI(true, false);
+          renderMessageEditorList();
+          saveState();
         }
         ['detailTitleInput', 'detailPartnerInput', 'detailPreviewInput', 'detailTimeInput', 'detailLoopInput', 'detailTelopInput']
           .forEach(id => $(id).addEventListener('input', onMetaLiveEdit));
@@ -3491,6 +3602,8 @@ ${serializeScriptLines(state.messages)}`;
             side: lastSide === 'left' ? 'right' : 'left',
             mode: 'normal',
             virus: false,
+            time: '',
+            displayTime: '',
             text: '新しいメッセージ',
             charCount: 8
           });
@@ -3502,7 +3615,7 @@ ${serializeScriptLines(state.messages)}`;
           sound.init(); startOverlay.classList.add('hidden-overlay');
           state.startedOnce = true; resetCycle(true); state.isPlaying = true;
           sound.startSequencer(); updatePlayPauseUI();
-          showToast('✓ 最初から再生しました');
+          showToast('✓ 頭から再生しました');
         });
 
         document.querySelectorAll('.theme-swatch-btn').forEach(btn => {
@@ -3543,16 +3656,16 @@ ${serializeScriptLines(state.messages)}`;
         $('endHoldSlider').addEventListener('input', e => {
           state.endHoldSec = parseFloat(e.target.value); computeTimeline(); syncAllUI(true, false); saveState();
         });
-        $('smartBurstToggle').addEventListener('click', () => {
-          state.smartBurstEnabled = !state.smartBurstEnabled; computeTimeline(); syncAllUI(false, false); updateNextBubbleReadout(false); saveState();
+        $('readLockToggle').addEventListener('click', () => {
+          state.readLockEnabled = !state.readLockEnabled; computeTimeline(); syncAllUI(false, false); updateNextBubbleReadout(false); saveState();
         });
-        document.querySelectorAll('.feel-btn').forEach(btn => {
-          btn.addEventListener('click', () => { state.burstFeel = btn.dataset.feel; computeTimeline(); syncAllUI(false, false); updateNextBubbleReadout(false); saveState(); });
+        document.querySelectorAll('.pace-btn').forEach(btn => {
+          btn.addEventListener('click', () => { state.readPace = btn.dataset.pace; computeTimeline(); syncAllUI(false, false); updateNextBubbleReadout(false); saveState(); });
         });
         document.querySelectorAll('.hook-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            state.hookMode = btn.dataset.hook; computeTimeline(); syncAllUI(false, false); saveState();
-            if (state.startedOnce) { resetCycle(true); state.isPlaying = true; sound.startSequencer(); updatePlayPauseUI(); }
+            state.hookMode = btn.dataset.hook; computeTimeline(); syncAllUI(false, false); resetCycle(true); saveState();
+            if (state.startedOnce) { state.isPlaying = true; sound.startSequencer(); updatePlayPauseUI(); }
           });
         });
         document.querySelectorAll('.end-btn').forEach(btn => {
@@ -3563,7 +3676,7 @@ ${serializeScriptLines(state.messages)}`;
         });
         document.querySelectorAll('.aspect-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            state.aspectRatio = btn.dataset.aspect; syncAllUI(false, false); saveState();
+            state.aspectRatio = btn.dataset.aspect; computeTimeline(); syncAllUI(false, false); saveState();
             setTimeout(() => { bokehField.resize(); updateCenterDropOffset(); }, 50);
           });
         });
@@ -3624,14 +3737,14 @@ ${serializeScriptLines(state.messages)}`;
           state.activePresetId = saved.activePresetId || '';
           state.deletedBuiltins = Array.isArray(saved.deletedBuiltins) ? saved.deletedBuiltins : [];
           state.customPresets = Array.isArray(saved.customPresets) ? saved.customPresets : [];
-          state.hookMode = saved.hookMode || 'vibe_drop';
-          state.endMode = saved.endMode || 'instant_cut';
+          state.hookMode = saved.hookMode || 'vibe_dock';
+          state.endMode = saved.endMode || 'snap_dark';
           state.aspectRatio = saved.aspectRatio || '9:16';
           state.baseCPM = saved.baseCPM || 150;
           state.speedMult = saved.speedMult || 1.45;
+          state.readLockEnabled = saved.readLockEnabled !== undefined ? saved.readLockEnabled : true;
+          state.readPace = saved.readPace || 'standard';
           state.endHoldSec = saved.endHoldSec !== undefined ? Math.max(1.0, Math.min(2.0, Number(saved.endHoldSec))) : 1.0;
-          state.smartBurstEnabled = saved.smartBurstEnabled !== undefined ? saved.smartBurstEnabled : true;
-          state.burstFeel = saved.burstFeel || 'standard';
           state.cameraSway = saved.cameraSway !== undefined ? saved.cameraSway : 1.0;
           state.theme = THEME_PALETTES[saved.theme] ? saved.theme : 'line';
           state.safeZone = !!saved.safeZone;
