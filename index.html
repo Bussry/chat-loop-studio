@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>3D Chat Loop Studio v11.5 (完全安定版)</title>
+  <title>3D Chat Loop Studio v11.8 (完全安定版)</title>
   <style>
     /* =========================================================================
        1. Design Tokens & 5 Theme-Synced Palettes (100% Offline, Zero CDN)
@@ -238,7 +238,7 @@
       will-change: transform, opacity, filter;
     }
     .stage-wrapper.aspect-16-9 .title-bar-wrap { top: 5.5%; }
-    .title-bar-wrap.hidden-title { opacity: 0; }
+    .title-bar-wrap.hidden-title { opacity: 0 !important; }
     /* Instant Frame-1 Center Position (No off-screen drop, No opacity 0 fade!) */
     .title-bar-wrap.center-instant {
       opacity: 1;
@@ -541,8 +541,41 @@
       width: 100%; max-width: 390px;
     }
     .telemetry-wrap { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 6px; padding: 0 2px; }
-    .progress-track { width: 100%; height: 6px; border-radius: 9999px; background: #1e293b; overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #74e877, #f97316, #ef4444); transition: width 0.08s linear; }
+    .progress-track {
+      position: relative; width: 100%; height: 6px; border-radius: 9999px; background: #1e293b;
+      overflow: visible; cursor: pointer; touch-action: none; user-select: none;
+    }
+    .progress-track::before {
+      content: ""; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 9999px;
+      background: linear-gradient(90deg, #74e877, #f97316, #ef4444); transition: width 0.08s linear;
+    }
+    .seek-thumb {
+      position: absolute; top: 50%; left: 0%; width: 12px; height: 12px; border-radius: 9999px;
+      background: #f8fafc; border: 2px solid #f97316;
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.72);
+      transform: translate(-50%, -50%) scale(0.86); pointer-events: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .progress-track:hover .seek-thumb,
+    .progress-track.is-scrubbing .seek-thumb {
+      transform: translate(-50%, -50%) scale(1.18);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.95);
+    }
+    .progress-track.is-scrubbing .progress-fill { transition: none !important; }
+    #stage.cls-seeking, #stage.cls-seeking * { transition: none !important; }
+    .fps-select {
+      appearance: none; -webkit-appearance: none;
+      background-color: rgba(30, 34, 48, 0.92); color: #e2e8f0;
+      padding-right: 18px;
+      background-image: linear-gradient(45deg, transparent 50%, #94a3b8 50%), linear-gradient(135deg, #94a3b8 50%, transparent 50%);
+      background-position: calc(100% - 11px) 50%, calc(100% - 7px) 50%;
+      background-size: 4px 4px, 4px 4px;
+      background-repeat: no-repeat;
+    }
+    .fps-select option { background: #10121a; color: #f1f5f9; }
     .telemetry-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
     .telemetry-pill {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -759,6 +792,54 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0a0b10; }
     ::-webkit-scrollbar-thumb { background: #262b3d; border-radius: 9999px; }
+
+    /* === MP4 Export Dedicated Mode (?export=1 iframe only — zero effect on normal UI) === */
+    body.export-mode {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #000000 !important;
+      overflow: hidden !important;
+      width: 100vw;
+      height: 100vh;
+    }
+    body.export-mode .studio-chrome,
+    body.export-mode .rec-hud,
+    body.export-mode .start-overlay,
+    body.export-mode .safe-zone-overlay,
+    body.export-mode .rec-countdown,
+    body.export-mode .toast,
+    body.export-mode .modal-backdrop {
+      display: none !important;
+    }
+    body.export-mode .stage-wrapper {
+      width: 360px !important;
+      height: 640px !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
+    body.export-mode .stage-wrapper.aspect-16-9 {
+      width: 640px !important;
+      height: 360px !important;
+    }
+    body.export-mode .question-text {
+      font-size: var(--export-q-font-size, 18.6px) !important;
+    }
+    .mp4-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+    .mp4-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #34d399, #6ee7b7);
+      transition: width 0.12s linear;
+    }
   </style>
 </head>
 <body>
@@ -776,6 +857,32 @@
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
         <button id="cancelResetBtn" type="button" class="btn btn-sm">キャンセル</button>
         <button id="confirmResetBtn" type="button" class="btn btn-sm btn-danger">全リセットを実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MP4 Export Progress Modal (hidden until MP4 Export is clicked) -->
+  <div id="mp4ExportModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div id="mp4ModalTitle" style="font-size:14px;font-weight:700;color:#fff;">💾 MP4書き出し中</div>
+        <span id="mp4MethodBadge" class="rec-spec-badge" style="font-size:10px;">方式A</span>
+      </div>
+      <div id="mp4StatusText" style="font-size:12px;color:#cbd5e1;line-height:1.5;">
+        準備しています…
+      </div>
+      <div class="mp4-progress-track">
+        <div id="mp4ProgressFill" class="mp4-progress-fill"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8;font-variant-numeric:tabular-nums;">
+        <span id="mp4FrameText">0 / 0 コマ</span>
+        <span id="mp4PercentText">0%</span>
+      </div>
+      <div id="mp4FallbackActions" style="display:none;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button id="mp4FallbackStartBtn" type="button" class="btn btn-sm btn-emerald">▶ タブ録画で書き出す</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button id="cancelMp4ExportBtn" type="button" class="btn btn-sm btn-danger">キャンセル</button>
       </div>
     </div>
   </div>
@@ -890,7 +997,7 @@
 
         <!-- Subtle Tap-to-Start Overlay (Frame-1 Title stays visible behind!) -->
         <div id="startOverlay" class="start-overlay">
-          <div class="start-pill-btn">▶ 音声ONで再生 (v11.5)</div>
+          <div class="start-pill-btn">▶ 音声ONで再生 (v11.8)</div>
         </div>
       </div>
 
@@ -901,11 +1008,17 @@
         <button id="muteBtn" type="button" class="btn btn-sm">🔊 音声ON</button>
         <button id="safeZoneToolbarBtn" type="button" class="btn btn-sm">📐 UI枠</button>
         <button id="recordModeToolbarBtn" type="button" class="btn btn-sm btn-primary">🎬 精密録画</button>
+        <select id="mp4FpsSelect" class="btn btn-sm fps-select" title="MP4出力フレームレート" aria-label="MP4出力フレームレート">
+          <option value="30">30fps</option>
+          <option value="60" selected>60fps</option>
+          <option value="120">120fps</option>
+        </select>
+        <button id="exportMp4Btn" type="button" class="btn btn-sm btn-emerald">💾 MP4出力</button>
       </div>
 
       <!-- External Telemetry Bar -->
       <div class="studio-chrome telemetry-wrap">
-        <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+        <div id="progressTrack" class="progress-track" role="slider" aria-label="再生位置シークバー" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div id="progressBar" class="progress-fill"></div><div id="seekThumb" class="seek-thumb"></div></div>
         <div class="telemetry-row">
           <span id="phaseLabel">待機中 (1コマ目題名表示済み)</span>
           <span>
@@ -926,13 +1039,14 @@
       <div class="studio-header">
         <div>
           <div class="studio-title-row">
-            <h1 class="studio-title">3D Chat Loop Studio v11.5</h1>
+            <h1 class="studio-title">3D Chat Loop Studio v11.8</h1>
             <span id="estDurationBadge" class="badge-orange">予想尺: 約0.0秒</span>
             <span id="autoSaveBadge" class="autosave-badge">✓ 自動保存済み</span>
           </div>
           <p class="studio-sub">全行読了ロック｜1コマ目0.00s題名確定｜吹き出し個別時刻｜赤グラデ🦠変形</p>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
+          <button id="exportMp4HeaderBtn" type="button" class="btn btn-emerald btn-sm">💾 MP4出力</button>
           <button id="recordModeBtn" type="button" class="btn btn-primary btn-sm">🎬 精密録画モード</button>
           <button id="openResetModalBtn" type="button" class="btn btn-sm btn-danger">🧹 全リセット</button>
         </div>
@@ -1053,9 +1167,9 @@
           <div>
             <div class="slider-meta">
               <span>入力速度倍率 (1.25x 〜 1.65x)</span>
-              <strong id="speedMultVal" style="color:#fdba74;">1.45x</strong>
+              <strong id="speedMultVal" style="color:#fdba74;">1.65x</strong>
             </div>
-            <input id="speedMultSlider" type="range" min="1.25" max="1.65" step="0.05" value="1.45">
+            <input id="speedMultSlider" type="range" min="1.25" max="1.65" step="0.05" value="1.65">
           </div>
         </div>
 
@@ -1174,6 +1288,198 @@
   <script>
     (function () {
       'use strict';
+      var isExport = false;
+      try {
+        isExport = (window.location.search || '').indexOf('export=1') !== -1;
+      } catch (e) {}
+      if (!isExport) return;
+
+      /* === Dedicated ?export=1 iframe Pre-Hook === */
+      try { document.body.classList.add('export-mode'); } catch (e) {}
+      try {
+        Object.defineProperty(window, 'devicePixelRatio', {
+          configurable: true,
+          get: function () { return 3; }
+        });
+      } catch (e) {}
+
+      var origPerfNow = performance.now;
+      var origRAF = window.requestAnimationFrame;
+      var origCAF = window.cancelAnimationFrame;
+      var origSetTimeout = window.setTimeout;
+      var origClearTimeout = window.clearTimeout;
+      var origSetInterval = window.setInterval;
+      var origClearInterval = window.clearInterval;
+
+      function realPerfNow() { return origPerfNow.call(performance); }
+      function realRAF(cb) { return origRAF.call(window, cb); }
+      function realCAF(id) { return origCAF.call(window, id); }
+      function realSetTimeout(fn, ms) {
+        var args = Array.prototype.slice.call(arguments, 2);
+        return origSetTimeout.apply(window, [fn, ms].concat(args));
+      }
+      function realClearTimeout(id) { return origClearTimeout.call(window, id); }
+      function realSetInterval(fn, ms) {
+        var args = Array.prototype.slice.call(arguments, 2);
+        return origSetInterval.apply(window, [fn, ms].concat(args));
+      }
+      function realClearInterval(id) { return origClearInterval.call(window, id); }
+
+      var virtualNow = 0;
+      var nextId = 1;
+      var installed = false;
+      var timers = new Map();
+      var rafQueue = new Map();
+      var animOrigins = new WeakMap();
+
+      function vPerfNow() { return virtualNow; }
+      function vSetTimeout(fn, ms) {
+        var args = Array.prototype.slice.call(arguments, 2);
+        var id = nextId++;
+        timers.set(id, {
+          id: id,
+          fn: fn,
+          args: args,
+          at: virtualNow + Math.max(0, Number(ms) || 0),
+          interval: null
+        });
+        return id;
+      }
+      function vClearTimeout(id) { timers.delete(id); }
+      function vSetInterval(fn, ms) {
+        var args = Array.prototype.slice.call(arguments, 2);
+        var id = nextId++;
+        var step = Math.max(1, Number(ms) || 1);
+        timers.set(id, {
+          id: id,
+          fn: fn,
+          args: args,
+          at: virtualNow + step,
+          interval: step
+        });
+        return id;
+      }
+      function vClearInterval(id) { timers.delete(id); }
+      function vRAF(cb) {
+        var id = nextId++;
+        rafQueue.set(id, cb);
+        return id;
+      }
+      function vCAF(id) { rafQueue.delete(id); }
+
+      function install() {
+        if (installed) return;
+        installed = true;
+        performance.now = vPerfNow;
+        window.setTimeout = vSetTimeout;
+        window.clearTimeout = vClearTimeout;
+        window.setInterval = vSetInterval;
+        window.clearInterval = vClearInterval;
+        window.requestAnimationFrame = vRAF;
+        window.cancelAnimationFrame = vCAF;
+      }
+
+      function uninstall() {
+        if (!installed) return;
+        installed = false;
+        performance.now = realPerfNow;
+        window.setTimeout = realSetTimeout;
+        window.clearTimeout = realClearTimeout;
+        window.setInterval = realSetInterval;
+        window.clearInterval = realClearInterval;
+        window.requestAnimationFrame = realRAF;
+        window.cancelAnimationFrame = realCAF;
+      }
+
+      function advance(dtMs, rootEl) {
+        virtualNow += dtMs;
+
+        var guard = 0;
+        while (guard++ < 2000) {
+          var earliest = null;
+          timers.forEach(function (entry) {
+            if (entry.at <= virtualNow + 1e-6) {
+              if (!earliest || entry.at < earliest.at) earliest = entry;
+            }
+          });
+          if (!earliest) break;
+
+          var savedNow = virtualNow;
+          virtualNow = earliest.at;
+          if (earliest.interval !== null) {
+            earliest.at += earliest.interval;
+          } else {
+            timers.delete(earliest.id);
+          }
+          try {
+            if (typeof earliest.fn === 'function') {
+              earliest.fn.apply(window, earliest.args);
+            }
+          } catch (e) {}
+          virtualNow = savedNow;
+        }
+
+        var batch = [];
+        rafQueue.forEach(function (cb) { batch.push(cb); });
+        rafQueue.clear();
+        for (var i = 0; i < batch.length; i++) {
+          try { batch[i](virtualNow); } catch (e) {}
+        }
+
+        if (rootEl) { void rootEl.offsetHeight; }
+
+        if (typeof document.getAnimations === 'function') {
+          var anims = document.getAnimations();
+          for (var j = 0; j < anims.length; j++) {
+            var anim = anims[j];
+            try {
+              if (anim.playState === 'idle') continue;
+              var origin = animOrigins.get(anim);
+              if (origin === undefined) {
+                origin = virtualNow;
+                animOrigins.set(anim, origin);
+                anim.pause();
+              } else if (anim.playState === 'running') {
+                anim.pause();
+              }
+              anim.currentTime = Math.max(0, virtualNow - origin);
+            } catch (e) {}
+          }
+        }
+      }
+
+      function clearTimersOnly() {
+        timers.clear();
+      }
+
+      // Intercept AudioContext ONLY in ?export=1 so untouched SoundEngine binds OfflineAudioContext
+      var RealAudioCtx = window.AudioContext || window.webkitAudioContext;
+      function ExportAudioContextProxy() {
+        if (window.__CLS_OFFLINE_CTX__) return window.__CLS_OFFLINE_CTX__;
+        return RealAudioCtx ? new RealAudioCtx() : null;
+      }
+      window.AudioContext = ExportAudioContextProxy;
+      window.webkitAudioContext = ExportAudioContextProxy;
+
+      window.__CLS_EXPORT_BRIDGE__ = {
+        install: install,
+        uninstall: uninstall,
+        advance: advance,
+        clearTimersOnly: clearTimersOnly,
+        now: function () { return virtualNow; },
+        realRAF: realRAF,
+        realSetTimeout: realSetTimeout,
+        realClearTimeout: realClearTimeout
+      };
+
+      // Install before Ver11.5 DOMContentLoaded so lastTs=0 and tick() is cleanly parked
+      install();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
 
       /* =======================================================================
          1. Constants, RGB Palettes & 7 Built-in Presets (with Realistic Timestamps)
@@ -1250,7 +1556,7 @@
           endMode: 'snap_dark',
           bgm: 3,
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           endHoldSec: 1.0,
           script: `R[21:14]: 今日飲みいこ
 L[21:15]: ごめん今日むり
@@ -1279,7 +1585,7 @@ R...[21:21]: うん`,
           endMode: 'snap_dark',
           bgm: 4,
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           endHoldSec: 1.0,
           script: `R[23:41]: ねえ今度の日曜あいてる？
 L[23:44]: ごめん
@@ -1310,7 +1616,7 @@ R!: ごめんね`,
           endMode: 'one_year',
           bgm: 1,
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           endHoldSec: 1.0,
           script: `L[23:48]: なあ課題終わった？
 R: いやまだ1文字も書いてない
@@ -1337,7 +1643,7 @@ R!*: 明日早起きしてやるわ`,
           endMode: 'snap_dark',
           bgm: 2,
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           endHoldSec: 1.0,
           script: `L*[02:04]: おい 今日も4時間ありがとうな
 R: は？誰だよ乗っ取り？
@@ -1365,7 +1671,7 @@ L!*: 明日も寝る前ここで待ってるから`,
           endMode: 'snap_dark',
           bgm: 5,
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           endHoldSec: 1.0,
           script: `L[01:12]: なあ 今年の目標まだ覚えてる？
 R: は？誰これ
@@ -1394,7 +1700,7 @@ L[01:18]: 頼むわ そろそろ変えてくれ`,
           endMode: 'one_year',
           bgm: 6,
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           endHoldSec: 1.0,
           script: `R[00:18]: あけおめ
 R!: 今年こそガチで90日で別人になるわ
@@ -1425,7 +1731,7 @@ R!*: じゃあ月曜から本気出すわ`,
           endMode: 'snap_dark',
           bgm: 8,
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           endHoldSec: 1.0,
           script: `L[23:19]: 今年立てた目標まだ続いてる？
 R*[23:20]: いや昨日ちょっとサボった
@@ -1455,7 +1761,7 @@ R...[23:25]: そうしよ`,
 テーマ: LINE風
 エンディング: 即カチャッ
 BGM: 03
-速度: 1.45
+速度: 1.65
 ラスト間隔: 1.0
 ---
 L[23:48]: セリフ
@@ -2144,7 +2450,9 @@ R...[01:15]: 既読沈黙後のセリフ`;
         const startOverlay = $('startOverlay');
         const safeZoneOverlay = $('safeZoneOverlay');
 
+        const progressTrack = $('progressTrack');
         const progressBar = $('progressBar');
+        const seekThumb = $('seekThumb');
         const phaseLabel = $('phaseLabel');
         const timeLabel = $('timeLabel');
         const loopCounterBadge = $('loopCounterBadge');
@@ -2191,7 +2499,7 @@ R...[01:15]: 既読沈黙後のセリフ`;
           endMode: 'snap_dark',
           aspectRatio: '9:16',
           baseCPM: 150,
-          speedMult: 1.45,
+          speedMult: 1.65,
           readLockEnabled: true,
           readPace: 'standard',
           endHoldSec: 1.0,
@@ -2207,6 +2515,7 @@ R...[01:15]: 既読沈黙後のセリフ`;
           safeZone: false,
           recStopAfterOneLoop: true,
           isRecordCleanRunning: false,
+          isSeeking: false,
           isPlaying: false,
           startedOnce: false,
           loopCount: 1,
@@ -2388,7 +2697,8 @@ ${serializeScriptLines(state.messages)}`;
               noiseVolume: sound.noiseVolume,
               seMode: sound.seMode,
               seVolume: sound.seVolume,
-              recStopAfterOneLoop: state.recStopAfterOneLoop
+              recStopAfterOneLoop: state.recStopAfterOneLoop,
+              speedDefault165Applied: true
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
           } catch (e) {}
@@ -2531,6 +2841,9 @@ ${serializeScriptLines(state.messages)}`;
           quickSpeedBadge.textContent = `${effectiveCPM.toFixed(1)}字/分 (${effectiveCPS.toFixed(2)}字/秒)`;
           estDurationBadge.textContent = `予想尺: 約${tl.totalDuration.toFixed(1)}秒`;
           liveSpeedReadout.textContent = `${state.aspectRatio} | 余韻${state.endHoldSec.toFixed(1)}s | 約${tl.totalDuration.toFixed(1)}秒`;
+          if (!state.isPlaying && typeof updateSeekBarUI === 'function') {
+            updateSeekBarUI(Math.min(state.elapsed, tl.totalDuration), tl.totalDuration);
+          }
         }
 
         function updateNextBubbleReadout(forceVirusFlash = false) {
@@ -2840,7 +3153,7 @@ ${serializeScriptLines(state.messages)}`;
           }
         }
 
-        function spawnBubble(msg, msgIndex, silentPreDeliver = false) {
+        function spawnBubble(msg, msgIndex, silentPreDeliver = false, silentSeek = false) {
           const pal = THEME_PALETTES[state.theme] || THEME_PALETTES.line;
           const isRight = msg.side === 'right';
           const isVirus = !silentPreDeliver && !!msg.virus;
@@ -2920,7 +3233,7 @@ ${serializeScriptLines(state.messages)}`;
             meta.append(readTag, timeTag);
             row.append(meta, bubble);
             if (silentPreDeliver) readTag.classList.add('visible');
-            else scheduleTimeout(() => readTag.classList.add('visible'), 300);
+            else if (!silentSeek) scheduleTimeout(() => readTag.classList.add('visible'), 300);
           } else {
             meta.appendChild(timeTag);
             row.append(bubble, meta);
@@ -2941,8 +3254,10 @@ ${serializeScriptLines(state.messages)}`;
           const rowCenterInTrack = row.offsetTop + row.offsetHeight / 2;
 
           const bubbleObj = {
-            row, bubble, svg, bodyPath, tailPath, stopTop, stopMid, stopBot, textEl, timeEl: timeTag,
-            bw, bh, basePts, side: msg.side, msgIndex,
+            row, bubble, svg, bodyPath, tailPath, stopTop, stopMid, stopBot, textEl, timeEl: timeTag, readTagEl: (isRight ? row.querySelector('.read-tag') : null),
+            bw, bh, basePts, side: msg.side, msgIndex, rowCenterInTrack,
+            silentPreDeliver,
+            spawnedAtSec: (silentPreDeliver ? -1 : (msg.timeSec >= 0 ? msg.timeSec : 0)),
             entrySpring: new Spring(silentPreDeliver ? 0.0 : 1.0, 96, 14.5),
             isVirus,
             virusAge: 0,
@@ -2962,10 +3277,12 @@ ${serializeScriptLines(state.messages)}`;
           activeBubbles.push(bubbleObj);
 
           setCameraTarget(msg.side, isVirus);
-          sound.playMessageSe(msg.side);
-          if (isVirus) {
-            sound.playVirusMorphSe();
-            updateNextBubbleReadout(true);
+          if (!silentSeek) {
+            sound.playMessageSe(msg.side);
+            if (isVirus) {
+              sound.playVirusMorphSe();
+              updateNextBubbleReadout(true);
+            }
           }
         }
 
@@ -3130,8 +3447,310 @@ ${serializeScriptLines(state.messages)}`;
             partnerPill.classList.add('visible');
           }
 
+          updateSeekBarUI(0, (state.timeline && state.timeline.totalDuration) || 0);
           updateNextBubbleReadout(false);
           sound.restoreBgm();
+        }
+
+        function updateSeekBarUI(elapsedSec, totalSec) {
+          const total = Math.max(0.01, totalSec || 0);
+          const clamped = Math.max(0, Math.min(totalSec || 0, elapsedSec || 0));
+          const pct = totalSec > 0 ? Math.min(100, (clamped / total) * 100) : 0;
+          if (progressBar) progressBar.style.width = `${pct}%`;
+          if (seekThumb) seekThumb.style.left = `${pct}%`;
+          if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
+          if (timeLabel) timeLabel.textContent = `${clamped.toFixed(1)}s / ${(totalSec || 0).toFixed(1)}s`;
+        }
+
+        function syncElementAnimsAtMs(el, timeMs, shouldPause) {
+          if (!el) return;
+          const targets = [el];
+          const rings = el.querySelectorAll ? el.querySelectorAll('.vibe-pulse-ring') : [];
+          for (let i = 0; i < rings.length; i++) targets.push(rings[i]);
+          for (let i = 0; i < targets.length; i++) {
+            const node = targets[i];
+            if (typeof node.getAnimations !== 'function') continue;
+            const anims = node.getAnimations();
+            for (let j = 0; j < anims.length; j++) {
+              try {
+                anims[j].currentTime = Math.max(0, timeMs);
+                if (shouldPause) anims[j].pause();
+                else anims[j].play();
+              } catch (e) {}
+            }
+          }
+        }
+
+        function resumeActiveAudioForElapsed(elapsedSec) {
+          const tl = state.timeline || {};
+          const pastClimax = (state.endMode === 'snap_dark')
+            ? (elapsedSec >= tl.clickOffAt)
+            : (elapsedSec >= tl.blurAt);
+          if (pastClimax) sound.dropBgmForClimax(true);
+          else {
+            sound.restoreBgm();
+            sound.startSequencer();
+          }
+        }
+
+        function schedulePendingTimersFromElapsed(elapsedSec) {
+          const tl = state.timeline || {};
+          if (tl.hm === 'vibe_dock' && state.vibeDocked && elapsedSec < tl.vibeDockAt + 0.32) {
+            const remainMs = Math.max(0, (tl.vibeDockAt + 0.32 - elapsedSec) * 1000);
+            scheduleTimeout(() => partnerPill.classList.add('visible'), remainMs);
+          }
+          for (let i = 0; i < activeBubbles.length; i++) {
+            const b = activeBubbles[i];
+            if (b.side === 'right' && b.readTagEl && !b.silentPreDeliver && !b.readTagEl.classList.contains('visible')) {
+              const age = elapsedSec - b.spawnedAtSec;
+              if (age < 0.30) {
+                const rem = Math.max(0, (0.30 - age) * 1000);
+                scheduleTimeout(() => { if (b.readTagEl) b.readTagEl.classList.add('visible'); }, rem);
+              } else {
+                b.readTagEl.classList.add('visible');
+              }
+            }
+          }
+        }
+
+        function seekToTime(rawTargetSec, keepPausedVisual = true) {
+          if (!state.timeline || !state.timeline.totalDuration) computeTimeline();
+          const tl = state.timeline;
+          const totalDur = Math.max(0, tl.totalDuration || 0);
+          const targetSec = Math.max(0, Math.min(totalDur, Number(rawTargetSec) || 0));
+
+          clearAllPendingTimeouts();
+          testAlertTimer = 0;
+          startOverlay.classList.add('hidden-overlay');
+          state.startedOnce = true;
+
+          // Disable CSS transitions temporarily so scrubbing snaps crisply to exact frame
+          stageEl.classList.add('cls-seeking');
+
+          state.elapsed = targetSec;
+          state.spawnedCount = 0;
+          state.vibeStarted = false;
+          state.vibeDocked = false;
+          state.lockNotifDropped = false;
+          state.lockScreenExited = false;
+          state.endStep1 = false;
+          state.endStep2 = false;
+          state.endStep3 = false;
+          state.endStep4 = false;
+          state.endStep5 = false;
+
+          chatTrack.innerHTML = '';
+          activeBubbles = [];
+          virusScreenAlert.style.opacity = '0';
+          scrollSpring.reset((stageEl.clientHeight || 640) * 0.80);
+          camRotY.reset(0); camTransX.reset(0); camRotZ.reset(0); camRotX.reset(2.0);
+
+          chatViewport.classList.remove('is-blurred');
+          finaleCurtain.classList.remove('dim', 'deep', 'screen-off', 'screen-off-under');
+          oledFlash.classList.remove('fire');
+          questionOverlay.classList.remove('fade-in', 'fade-out');
+          questionTextEl.textContent = state.telop;
+          loopFinale.classList.remove('visible', 'fade-out');
+          loopFinaleText.textContent = state.loopWord;
+
+          updateCenterDropOffset();
+          vibeBackdrop.classList.remove('active');
+          lockNotif.classList.remove('dropped');
+          lockScreen.classList.remove('active', 'exiting');
+          titleBarWrap.classList.remove('hidden-title', 'center-instant', 'docked', 'visible', 'is-blurred');
+          titleCardShell.classList.remove('shaking');
+          partnerPill.classList.remove('visible');
+
+          const hm = state.hookMode;
+          titleCardShell.style.display = (hm === 'off') ? 'none' : '';
+
+          if (tl.isLockHook && state.messages.length > 0) {
+            spawnBubble(state.messages[0], 0, true, true);
+            state.spawnedCount = 1;
+          }
+
+          // Deterministic fixed-timestep fast-forward from t=0 to targetSec (matches tick() physics)
+          const STEP = 1 / 60;
+          let vElapsed = 0;
+          while (vElapsed < targetSec - 1e-6) {
+            const stepDt = Math.min(STEP, targetSec - vElapsed);
+            vElapsed += stepDt;
+
+            if (tl.hm === 'vibe_dock') {
+              if (!state.vibeStarted) state.vibeStarted = true;
+              if (vElapsed >= tl.vibeDockAt) state.vibeDocked = true;
+            } else if (tl.isLockHook) {
+              if (vElapsed >= tl.lockNotifDropAt) state.lockNotifDropped = true;
+              if (vElapsed >= tl.lockExitAt) state.lockScreenExited = true;
+            }
+
+            while (
+              state.spawnedCount < state.messages.length &&
+              state.messages[state.spawnedCount].timeSec >= 0 &&
+              vElapsed >= state.messages[state.spawnedCount].timeSec
+            ) {
+              const idx = state.spawnedCount;
+              spawnBubble(state.messages[idx], idx, false, true);
+              state.spawnedCount++;
+            }
+
+            scrollSpring.step(stepDt);
+            camRotY.step(stepDt);
+            camTransX.step(stepDt);
+            camRotZ.step(stepDt);
+            camRotX.step(stepDt);
+            for (let i = 0; i < activeBubbles.length; i++) {
+              const b = activeBubbles[i];
+              b.entrySpring.step(stepDt);
+              if (b.isVirus) b.virusAge += stepDt;
+            }
+          }
+
+          // Restore exact read-tag visibility for every spawned right-side bubble
+          for (let i = 0; i < activeBubbles.length; i++) {
+            const b = activeBubbles[i];
+            if (b.side === 'right' && b.readTagEl) {
+              if (b.silentPreDeliver || (targetSec - b.spawnedAtSec) >= 0.30) {
+                b.readTagEl.classList.add('visible');
+              }
+            }
+          }
+
+          // Apply exact hook layer classes at targetSec
+          let currentPhase = '待機中 (1コマ目題名表示済み)';
+          if (hm === 'vibe_dock') {
+            if (targetSec < tl.vibeDockAt) {
+              vibeBackdrop.classList.add('active');
+              titleBarWrap.classList.add('center-instant');
+              if (targetSec > 0 && targetSec < 0.92) {
+                titleCardShell.classList.add('shaking');
+                void titleCardShell.offsetHeight;
+                syncElementAnimsAtMs(titleCardShell, targetSec * 1000, keepPausedVisual);
+              }
+              currentPhase = targetSec > 0 ? '📳 0.00s 題名中央バイブ（4辺枠）' : '待機中 (1コマ目題名表示済み)';
+            } else {
+              titleBarWrap.classList.add('docked');
+              if (targetSec >= tl.vibeDockAt + 0.32) partnerPill.classList.add('visible');
+              currentPhase = '上部帰着（左辺のみ）→ 🟢相手';
+            }
+          } else if (tl.isLockHook) {
+            titleBarWrap.classList.add('visible');
+            if (targetSec < tl.lockExitAt) {
+              lockScreen.classList.add('active');
+              if (targetSec >= tl.lockNotifDropAt) {
+                lockNotif.classList.add('dropped');
+                currentPhase = '🔔 ロック画面通知';
+              } else {
+                currentPhase = '待機中 (ロック画面)';
+              }
+            } else {
+              lockScreen.classList.add('exiting');
+              partnerPill.classList.add('visible');
+              currentPhase = '既着1通目表示 → 返信待機';
+            }
+          } else {
+            titleBarWrap.classList.add('visible');
+            partnerPill.classList.add('visible');
+          }
+
+          if (targetSec >= tl.chatStartAt) {
+            currentPhase = `チャット展開 (${state.spawnedCount}/${state.messages.length})`;
+          }
+
+          // Apply exact ending layer classes at targetSec
+          if (state.endMode === 'snap_dark') {
+            if (targetSec >= tl.clickOffAt) {
+              state.endStep1 = true;
+              finaleCurtain.classList.add('screen-off-under');
+              titleBarWrap.classList.add('hidden-title');
+              if (targetSec < tl.clickOffAt + 0.22) {
+                oledFlash.classList.add('fire');
+                void oledFlash.offsetHeight;
+                syncElementAnimsAtMs(oledFlash, (targetSec - tl.clickOffAt) * 1000, keepPausedVisual);
+              }
+              currentPhase = '📱 即カチャッ暗転';
+            }
+            if (targetSec >= tl.qInAt && targetSec < tl.qOutAt) {
+              state.endStep2 = true;
+              questionOverlay.classList.add('fade-in');
+              currentPhase = '暗闇テロップ';
+            }
+            if (targetSec >= tl.qOutAt) {
+              state.endStep2 = true;
+              state.endStep3 = true;
+              questionOverlay.classList.add('fade-out');
+              currentPhase = 'フェードアウト';
+            }
+          } else if (state.endMode === 'power_off') {
+            if (targetSec >= tl.blurAt) {
+              state.endStep1 = true;
+              chatViewport.classList.add('is-blurred');
+              titleBarWrap.classList.add('is-blurred');
+              finaleCurtain.classList.add('dim');
+            }
+            if (targetSec >= tl.qInAt && targetSec < tl.qOutAt) {
+              state.endStep2 = true;
+              questionOverlay.classList.add('fade-in');
+              currentPhase = '結びテロップ（無音）';
+            }
+            if (targetSec >= tl.qOutAt) {
+              state.endStep2 = true;
+              state.endStep3 = true;
+              questionOverlay.classList.add('fade-out');
+              currentPhase = 'フェードアウト';
+            }
+            if (targetSec >= tl.clickOffAt) {
+              state.endStep4 = true;
+              finaleCurtain.classList.add('screen-off');
+              if (targetSec < tl.clickOffAt + 0.22) {
+                oledFlash.classList.add('fire');
+                void oledFlash.offsetHeight;
+                syncElementAnimsAtMs(oledFlash, (targetSec - tl.clickOffAt) * 1000, keepPausedVisual);
+              }
+              currentPhase = '📱 電源オフ暗転';
+            }
+          } else {
+            if (targetSec >= tl.blurAt) {
+              state.endStep1 = true;
+              chatViewport.classList.add('is-blurred');
+              titleBarWrap.classList.add('is-blurred');
+              finaleCurtain.classList.add('dim');
+            }
+            if (targetSec >= tl.qInAt && targetSec < tl.qOutAt) {
+              state.endStep2 = true;
+              questionOverlay.classList.add('fade-in');
+              currentPhase = '結びテロップ（無音）';
+            }
+            if (targetSec >= tl.qOutAt) {
+              state.endStep2 = true;
+              state.endStep3 = true;
+              questionOverlay.classList.add('fade-out');
+              finaleCurtain.classList.add('deep');
+              currentPhase = 'フェードアウト';
+            }
+            if (targetSec >= tl.loopInAt && targetSec < tl.loopOutAt) {
+              state.endStep4 = true;
+              loopFinale.classList.add('visible');
+              currentPhase = `「${state.loopWord}」`;
+            }
+            if (targetSec >= tl.loopOutAt) {
+              state.endStep4 = true;
+              state.endStep5 = true;
+              loopFinale.classList.add('fade-out');
+              currentPhase = '無限ループ直前';
+            }
+          }
+
+          phaseLabel.textContent = currentPhase;
+          updateBubblePhysics(0, targetSec);
+          updateCameraPhysics(0);
+          updateNextBubbleReadout(false);
+          updateSeekBarUI(targetSec, totalDur);
+
+          // Flush layout with transitions disabled, then re-enable normal transitions
+          void stageEl.offsetHeight;
+          stageEl.classList.remove('cls-seeking');
+          lastTs = performance.now();
         }
 
         function startPlayback() {
@@ -3142,15 +3761,35 @@ ${serializeScriptLines(state.messages)}`;
             resetCycle(true);
           }
           state.isPlaying = true;
-          sound.startSequencer();
+          lastTs = performance.now();
+          resumeActiveAudioForElapsed(state.elapsed);
+          schedulePendingTimersFromElapsed(state.elapsed);
+          if (state.elapsed > 0 && state.elapsed < 0.92 && state.hookMode === 'vibe_dock') {
+            syncElementAnimsAtMs(titleCardShell, state.elapsed * 1000, false);
+          }
           updatePlayPauseUI();
         }
 
         function togglePlayPause() {
           if (!state.startedOnce) { startPlayback(); return; }
           state.isPlaying = !state.isPlaying;
-          if (state.isPlaying) sound.startSequencer();
-          else sound.stopSequencer();
+          if (state.isPlaying) {
+            lastTs = performance.now();
+            if (state.timeline && state.elapsed >= state.timeline.totalDuration - 0.05) {
+              resetCycle(false);
+            }
+            resumeActiveAudioForElapsed(state.elapsed);
+            schedulePendingTimersFromElapsed(state.elapsed);
+            if (state.elapsed > 0 && state.elapsed < 0.92 && state.hookMode === 'vibe_dock') {
+              syncElementAnimsAtMs(titleCardShell, state.elapsed * 1000, false);
+            }
+          } else {
+            sound.stopSequencer();
+            clearAllPendingTimeouts();
+            if (state.elapsed > 0 && state.elapsed < 0.92 && state.hookMode === 'vibe_dock') {
+              syncElementAnimsAtMs(titleCardShell, state.elapsed * 1000, true);
+            }
+          }
           updatePlayPauseUI();
         }
 
@@ -3170,7 +3809,7 @@ ${serializeScriptLines(state.messages)}`;
           updateBubblePhysics(dt, nowSec);
           updateCameraPhysics(dt);
 
-          if (state.isPlaying) {
+          if (state.isPlaying && !state.isSeeking) {
             state.elapsed += dt;
             const tl = state.timeline;
 
@@ -3324,9 +3963,7 @@ ${serializeScriptLines(state.messages)}`;
               }
             }
 
-            const pct = Math.min(100, (state.elapsed / (tl.totalDuration || 1)) * 100);
-            progressBar.style.width = `${pct}%`;
-            timeLabel.textContent = `${state.elapsed.toFixed(1)}s / ${(tl.totalDuration || 0).toFixed(1)}s`;
+            updateSeekBarUI(state.elapsed, tl.totalDuration || 0);
           }
 
           requestAnimationFrame(tick);
@@ -3741,7 +4378,13 @@ ${serializeScriptLines(state.messages)}`;
           state.endMode = saved.endMode || 'snap_dark';
           state.aspectRatio = saved.aspectRatio || '9:16';
           state.baseCPM = saved.baseCPM || 150;
-          state.speedMult = saved.speedMult || 1.45;
+          state.speedMult = saved.speedMult || 1.65;
+          let migratedSpeed165 = false;
+          if (!saved.speedDefault165Applied && (!saved.speedMult || Math.abs(Number(state.speedMult) - 1.45) < 0.001)) {
+            state.speedMult = 1.65;
+            saved.speedMult = 1.65;
+            migratedSpeed165 = true;
+          }
           state.readLockEnabled = saved.readLockEnabled !== undefined ? saved.readLockEnabled : true;
           state.readPace = saved.readPace || 'standard';
           state.endHoldSec = saved.endHoldSec !== undefined ? Math.max(1.0, Math.min(2.0, Number(saved.endHoldSec))) : 1.0;
@@ -3757,7 +4400,7 @@ ${serializeScriptLines(state.messages)}`;
           sound.seMode = saved.seMode || 'clock';
           sound.seVolume = saved.seVolume !== undefined ? saved.seVolume : 0.85;
 
-          applyConfigObject(saved, false, false);
+          applyConfigObject(saved, false, migratedSpeed165);
         } else {
           applyConfigObject(BUILTIN_PRESETS[0], false, false);
         }
@@ -3765,8 +4408,841 @@ ${serializeScriptLines(state.messages)}`;
         buildPresetsUI();
         updateCenterDropOffset();
         window.addEventListener('load', () => { bokehField.resize(); updateCenterDropOffset(); });
+        /* --- Interactive Seek Bar Binding (Pointer + Touch + Keyboard) --- */
+        if (progressTrack) {
+          let resumeAfterScrub = false;
+
+          const getSeekSecFromClientX = (clientX) => {
+            const rect = progressTrack.getBoundingClientRect();
+            const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0;
+            const total = (state.timeline && state.timeline.totalDuration) || 0;
+            return ratio * total;
+          };
+
+          progressTrack.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            e.preventDefault();
+            try { progressTrack.setPointerCapture(e.pointerId); } catch (err) {}
+            resumeAfterScrub = state.isPlaying;
+            state.isSeeking = true;
+            state.isPlaying = false;
+            sound.stopSequencer();
+            progressTrack.classList.add('is-scrubbing');
+            seekToTime(getSeekSecFromClientX(e.clientX), true);
+            updatePlayPauseUI();
+          });
+
+          progressTrack.addEventListener('pointermove', (e) => {
+            if (!state.isSeeking) return;
+            seekToTime(getSeekSecFromClientX(e.clientX), true);
+          });
+
+          const finishScrub = (e) => {
+            if (!state.isSeeking) return;
+            try {
+              if (e && e.pointerId !== undefined && progressTrack.hasPointerCapture && progressTrack.hasPointerCapture(e.pointerId)) {
+                progressTrack.releasePointerCapture(e.pointerId);
+              }
+            } catch (err) {}
+            state.isSeeking = false;
+            progressTrack.classList.remove('is-scrubbing');
+            if (resumeAfterScrub) {
+              resumeAfterScrub = false;
+              sound.init();
+              state.isPlaying = true;
+              lastTs = performance.now();
+              resumeActiveAudioForElapsed(state.elapsed);
+              schedulePendingTimersFromElapsed(state.elapsed);
+              if (state.elapsed > 0 && state.elapsed < 0.92 && state.hookMode === 'vibe_dock') {
+                syncElementAnimsAtMs(titleCardShell, state.elapsed * 1000, false);
+              }
+              updatePlayPauseUI();
+            }
+          };
+
+          progressTrack.addEventListener('pointerup', finishScrub);
+          progressTrack.addEventListener('pointercancel', finishScrub);
+
+          progressTrack.addEventListener('keydown', (e) => {
+            const total = (state.timeline && state.timeline.totalDuration) || 0;
+            if (total <= 0) return;
+            const step = e.shiftKey ? 0.2 : 1.0;
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              seekToTime(state.elapsed - step, !state.isPlaying);
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              seekToTime(state.elapsed + step, !state.isPlaying);
+            } else if (e.key === 'Home') {
+              e.preventDefault();
+              seekToTime(0, !state.isPlaying);
+            } else if (e.key === 'End') {
+              e.preventDefault();
+              seekToTime(total, !state.isPlaying);
+            }
+          });
+        }
+
         requestAnimationFrame(tick);
       });
+    })();
+  </script>
+
+  <!-- MP4 1080p 60fps Export Module (Isolated from Ver11.5 core script) -->
+  <script>
+    (function () {
+      'use strict';
+
+      var EXPORT_FPS_STORAGE_KEY = 'cls_v11_8_export_fps';
+      var EXPORT_AUDIO_BITRATE = 192000;
+
+      function normalizeExportFps(val) {
+        var n = Number(val);
+        if (n === 30 || n === 60 || n === 120) return n;
+        return 60;
+      }
+
+      function getVideoBitrateForFps(fps) {
+        if (fps === 120) return 28000000;
+        if (fps === 30) return 12000000;
+        return 18000000;
+      }
+
+      function getSelectedExportFps() {
+        var sel = $('mp4FpsSelect');
+        if (sel) return normalizeExportFps(sel.value);
+        try {
+          var saved = localStorage.getItem(EXPORT_FPS_STORAGE_KEY);
+          if (saved) return normalizeExportFps(saved);
+        } catch (e) {}
+        return 60;
+      }
+
+      var activeExportFps = 60;
+
+      function $(id) { return document.getElementById(id); }
+
+      function showMp4Toast(msg) {
+        try {
+          var el = $('toast');
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.add('show');
+          window.setTimeout(function () { el.classList.remove('show'); }, 2800);
+        } catch (e) {}
+      }
+
+      function supportsMethodAExport() {
+        try {
+          var probe = document.createElement('canvas');
+          var ctx = probe.getContext('2d');
+          return Boolean(
+            ctx &&
+            'drawElementImage' in CanvasRenderingContext2D.prototype &&
+            typeof ctx.drawElementImage === 'function' &&
+            typeof probe.requestPaint === 'function' &&
+            typeof VideoEncoder !== 'undefined' &&
+            typeof AudioEncoder !== 'undefined' &&
+            typeof OfflineAudioContext !== 'undefined'
+          );
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Load Mediabunny on demand via <script type="module"> (zero import() syntax in classic script!)
+      function loadMediabunnyModule(setTimeoutFn, clearTimeoutFn) {
+        if (window.__CLS_MEDIABUNNY__) return Promise.resolve(window.__CLS_MEDIABUNNY__);
+        return new Promise(function (resolve, reject) {
+          var done = false;
+          var token = String(Date.now()) + '_' + String(Math.floor(Math.random() * 100000));
+          var cbName = '__clsMbOk_' + token;
+          var errName = '__clsMbNg_' + token;
+          var sc = document.createElement('script');
+          sc.type = 'module';
+
+          function cleanup() {
+            try { delete window[cbName]; } catch (e) {}
+            try { delete window[errName]; } catch (e) {}
+            if (sc && sc.parentNode) sc.parentNode.removeChild(sc);
+          }
+
+          var tid = setTimeoutFn(function () {
+            if (!done) {
+              done = true;
+              cleanup();
+              reject(new Error('Mediabunnyライブラリの読み込みがタイムアウトしました（オンライン接続を確認してください）'));
+            }
+          }, 15000);
+
+          window[cbName] = function (mod) {
+            if (done) return;
+            done = true;
+            clearTimeoutFn(tid);
+            window.__CLS_MEDIABUNNY__ = mod;
+            cleanup();
+            resolve(mod);
+          };
+          window[errName] = function (msg) {
+            if (done) return;
+            done = true;
+            clearTimeoutFn(tid);
+            cleanup();
+            reject(new Error(msg || 'Mediabunnyライブラリの読み込みに失敗しました'));
+          };
+
+          sc.textContent =
+            'const urls = [' +
+            '  "https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/+esm",' +
+            '  "https://cdn.jsdelivr.net/npm/mediabunny/+esm",' +
+            '  "https://esm.sh/mediabunny"' +
+            '];' +
+            '(async () => {' +
+            '  let lastErr = null;' +
+            '  for (const u of urls) {' +
+            '    try {' +
+            '      const m = await import(u);' +
+            '      if (m && m.Output && m.Mp4OutputFormat && m.CanvasSource) {' +
+            '        window["' + cbName + '"](m);' +
+            '        return;' +
+            '      }' +
+            '    } catch (e) { lastErr = e; }' +
+            '  }' +
+            '  window["' + errName + '"](lastErr ? String(lastErr.message || lastErr) : "Mediabunny load failed");' +
+            '})();';
+
+          document.head.appendChild(sc);
+        });
+      }
+
+      function trimAudioBuffer(offlineCtx, srcBuffer, exactDurationSec) {
+        var sr = srcBuffer.sampleRate;
+        var chCount = srcBuffer.numberOfChannels;
+        var targetLen = Math.max(1, Math.min(srcBuffer.length, Math.round(exactDurationSec * sr)));
+        var trimmed = offlineCtx.createBuffer(chCount, targetLen, sr);
+        var fadeSamples = Math.min(Math.round(sr * 0.015), targetLen);
+        for (var ch = 0; ch < chCount; ch++) {
+          var src = srcBuffer.getChannelData(ch);
+          var dst = trimmed.getChannelData(ch);
+          dst.set(src.subarray(0, targetLen));
+          for (var i = 0; i < fadeSamples; i++) {
+            dst[targetLen - 1 - i] *= (i / fadeSamples);
+          }
+        }
+        return trimmed;
+      }
+
+      function triggerBlobDownload(blob, ext) {
+        var titleEl = $('titleBarInner');
+        var rawTitle = (titleEl && titleEl.textContent) ? titleEl.textContent : 'chat_loop';
+        var safeTitle = String(rawTitle)
+          .replace(/[\\\/:*?"<>|\s]+/g, '_')
+          .slice(0, 32) || 'chat_loop';
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = safeTitle + '_1080p' + activeExportFps + 'fps_' + Date.now() + '.' + ext;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      }
+
+      function buildExportIframeUrl() {
+        try {
+          var u = new URL(window.location.href);
+          u.searchParams.set('export', '1');
+          return u.toString();
+        } catch (e) {
+          var href = String(window.location.href || '').split('#')[0];
+          return href + (href.indexOf('?') === -1 ? '?export=1' : '&export=1');
+        }
+      }
+
+      function initMp4System() {
+        var bridge = window.__CLS_EXPORT_BRIDGE__;
+
+        /* ===================================================================
+           A. Dedicated ?export=1 iframe runner
+           =================================================================== */
+        if (bridge) {
+          // Ver11.5 DOMContentLoaded has just completed with lastTs=0 & tick parked in rafQueue.
+          // Restore real timers for setup, library loading, and paint() / Mediabunny awaits.
+          bridge.uninstall();
+
+          var cancelled = false;
+          var running = false;
+
+          window.addEventListener('message', async function (ev) {
+            var msg = ev.data;
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'CLS_EXPORT_CANCEL') {
+              cancelled = true;
+              return;
+            }
+            if (msg.type !== 'CLS_EXPORT_BEGIN' || running) return;
+            running = true;
+            cancelled = false;
+
+            function post(payload, transfer) {
+              try { window.parent.postMessage(payload, '*', transfer || []); } catch (e) {}
+            }
+
+            try {
+              post({ type: 'CLS_EXPORT_PROGRESS', phase: '設定とライブラリを準備中…', frame: 0, total: 0, pct: 2 });
+
+              var stageEl = $('stage');
+              var startOverlay = $('startOverlay');
+              var estBadge = $('estDurationBadge');
+              var loopBadge = $('loopCounterBadge');
+              var playPauseBtn = $('playPauseBtn');
+
+              var is16x9 = stageEl && stageEl.classList.contains('aspect-16-9');
+              var stageW = is16x9 ? 640 : 360;
+              var stageH = is16x9 ? 360 : 640;
+              var outW = is16x9 ? 1920 : 1080;
+              var outH = is16x9 ? 1080 : 1920;
+
+              var snap = msg.payload || {};
+              var exportFps = normalizeExportFps(snap.fps);
+              var exportVideoBitrate = getVideoBitrateForFps(exportFps);
+              activeExportFps = exportFps;
+              if (snap.parentStageW && snap.parentQFont) {
+                var scaledQFont = Math.max(15, Math.min(22, snap.parentQFont * (stageW / snap.parentStageW)));
+                document.documentElement.style.setProperty('--export-q-font-size', scaledQFont.toFixed(2) + 'px');
+              }
+
+              // Mount #stage directly inside drawable canvas (360x640 -> 3x drawElementImage = 1080x1920)
+              var exportCanvas = document.createElement('canvas');
+              exportCanvas.width = outW;
+              exportCanvas.height = outH;
+              exportCanvas.style.position = 'fixed';
+              exportCanvas.style.left = '0';
+              exportCanvas.style.top = '0';
+              exportCanvas.style.width = stageW + 'px';
+              exportCanvas.style.height = stageH + 'px';
+              exportCanvas.style.display = 'block';
+              exportCanvas.setAttribute('content', 'drawable');
+              if (exportCanvas.content !== 'drawable') {
+                exportCanvas.setAttribute('layoutsubtree', '');
+              }
+              stageEl.setAttribute('drawable', '');
+              stageEl.style.width = stageW + 'px';
+              stageEl.style.height = stageH + 'px';
+              document.body.appendChild(exportCanvas);
+              exportCanvas.append(stageEl);
+
+              var ctx = exportCanvas.getContext('2d');
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+
+              // Notify Ver11.5 resize handler so bokehField & centerDropOffset match 360x640 / 640x360
+              try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+
+              // Wait 2 real frames for layout & font rendering, then settle finite startup transitions
+              await new Promise(function (r) { bridge.realRAF(function () { bridge.realRAF(r); }); });
+              if (typeof document.getAnimations === 'function') {
+                var initAnims = document.getAnimations();
+                for (var k = 0; k < initAnims.length; k++) {
+                  try {
+                    var timing = initAnims[k].effect && typeof initAnims[k].effect.getComputedTiming === 'function'
+                      ? initAnims[k].effect.getComputedTiming()
+                      : null;
+                    if (timing && Number.isFinite(timing.endTime)) {
+                      initAnims[k].finish();
+                    }
+                  } catch (e) {}
+                }
+              }
+              if (cancelled) throw new Error('CANCELLED');
+
+              var mb = await loadMediabunnyModule(bridge.realSetTimeout, bridge.realClearTimeout);
+              if (cancelled) throw new Error('CANCELLED');
+
+              // Prefer AAC (mp4a.40.2) for TikTok/YouTube/iPhone compatibility; fall back to Opus if unsupported
+              var audioCodec = 'aac';
+              try {
+                var aacRes = await AudioEncoder.isConfigSupported({
+                  codec: 'mp4a.40.2',
+                  sampleRate: 48000,
+                  numberOfChannels: 2,
+                  bitrate: EXPORT_AUDIO_BITRATE
+                });
+                if (!aacRes || !aacRes.supported) audioCodec = 'opus';
+              } catch (e) {
+                audioCodec = 'opus';
+              }
+
+              // Read estimated duration from Ver11.5 UI badge
+              var estDur = 18.0;
+              if (estBadge && estBadge.textContent) {
+                var dm = estBadge.textContent.match(/([0-9]+(?:\.[0-9]+)?)秒/);
+                if (dm) estDur = Math.max(1.5, parseFloat(dm[1]));
+              }
+              var estFrames = Math.ceil(estDur * exportFps);
+              var maxFrames = Math.ceil((estDur + 4.0) * exportFps);
+
+              // Create OfflineAudioContext synced strictly to virtual clock
+              var sampleRate = 48000;
+              var offlineCtx = new OfflineAudioContext(2, Math.ceil((estDur + 4.5) * sampleRate), sampleRate);
+              Object.defineProperty(offlineCtx, 'currentTime', {
+                configurable: true,
+                get: function () { return bridge.now() / 1000; }
+              });
+              offlineCtx.resume = function () { return Promise.resolve(); };
+              window.__CLS_OFFLINE_CTX__ = offlineCtx;
+
+              var out = new mb.Output({
+                format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }),
+                target: new mb.BufferTarget()
+              });
+
+              if (exportFps === 120 && typeof VideoEncoder !== 'undefined' && typeof VideoEncoder.isConfigSupported === 'function') {
+                var avcCandidates = ['avc1.640033', 'avc1.640034', 'avc1.4d0033', 'avc1.420033'];
+                var sup120 = false;
+                for (var ci = 0; ci < avcCandidates.length; ci++) {
+                  try {
+                    var vRes = await VideoEncoder.isConfigSupported({
+                      codec: avcCandidates[ci],
+                      width: outW,
+                      height: outH,
+                      framerate: 120,
+                      bitrate: exportVideoBitrate
+                    });
+                    if (vRes && vRes.supported) { sup120 = true; break; }
+                  } catch (e) {}
+                }
+                if (!sup120) {
+                  throw new Error('お使いのPC/ブラウザのH.264エンコーダは1080p 120fpsに非対応です。60fps（SNS最大・推奨）または30fpsを選んでお試しください。');
+                }
+              }
+
+              var videoSource;
+              var audioSource;
+              try {
+                videoSource = new mb.CanvasSource(exportCanvas, { codec: 'avc', bitrate: exportVideoBitrate });
+              } catch (e) {
+                videoSource = new mb.CanvasSource(exportCanvas, {
+                  codec: 'avc',
+                  quality: mb.Quality ? new mb.Quality({ bitrate: exportVideoBitrate }) : undefined
+                });
+              }
+              try {
+                audioSource = new mb.AudioBufferSource({ codec: audioCodec, bitrate: EXPORT_AUDIO_BITRATE });
+              } catch (e) {
+                audioSource = new mb.AudioBufferSource({
+                  codec: audioCodec,
+                  quality: mb.Quality ? new mb.Quality({ bitrate: EXPORT_AUDIO_BITRATE }) : undefined
+                });
+              }
+
+              out.addVideoTrack(videoSource, { frameRate: exportFps });
+              out.addAudioTrack(audioSource);
+              await out.start();
+
+              function paint() {
+                return new Promise(function (resolve, reject) {
+                  var settled = false;
+                  var tid = bridge.realSetTimeout(function () {
+                    if (!settled) {
+                      settled = true;
+                      exportCanvas.onpaint = null;
+                      reject(new Error('canvas.onpaint の応答がタイムアウトしました'));
+                    }
+                  }, 5000);
+                  exportCanvas.onpaint = function () {
+                    if (settled) return;
+                    settled = true;
+                    bridge.realClearTimeout(tid);
+                    exportCanvas.onpaint = null;
+                    if (typeof ctx.reset === 'function') ctx.reset();
+                    else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, outW, outH); }
+                    ctx.drawElementImage(stageEl, 0, 0, outW, outH);
+                    resolve();
+                  };
+                  exportCanvas.requestPaint();
+                });
+              }
+
+              // Start playback at t = 0.000s via untouched Ver11.5 startOverlay click under virtual clock
+              bridge.clearTimersOnly();
+              bridge.install();
+              if (startOverlay) startOverlay.click();
+              bridge.uninstall();
+
+              // Render every frame deterministically until Ver11.8 finishes loop 1 (loopCounterBadge flips to 2周目)
+              var frameMs = 1000 / exportFps;
+              var reportEvery = Math.max(1, Math.round(exportFps / 10));
+              var renderedFrames = 0;
+
+              for (var n = 0; n < maxFrames; n++) {
+                if (cancelled) throw new Error('CANCELLED');
+
+                bridge.install();
+                bridge.advance(n === 0 ? 0 : frameMs, stageEl);
+                bridge.uninstall();
+
+                if (n > 0 && loopBadge && loopBadge.textContent && loopBadge.textContent.indexOf('1周目') === -1) {
+                  break;
+                }
+
+                await paint();
+                await videoSource.add(n / exportFps, 1 / exportFps);
+                renderedFrames = n + 1;
+
+                if (n % reportEvery === 0 || n === estFrames - 1) {
+                  var denom = Math.max(estFrames, renderedFrames);
+                  var pct = Math.min(88, Math.round(5 + (renderedFrames / denom) * 83));
+                  var note120 = exportFps === 120 ? ' ※SNS投稿時は60fps以下へ自動圧縮されます' : '';
+                  post({
+                    type: 'CLS_EXPORT_PROGRESS',
+                    phase: '映像書き出し中 (' + outW + '×' + outH + ' / ' + exportFps + 'fps / ' + audioCodec.toUpperCase() + ')' + note120,
+                    frame: renderedFrames,
+                    total: denom,
+                    pct: pct
+                  });
+                }
+              }
+
+              // Pause playback & clear virtual timers cleanly before audio render & finalize
+              bridge.install();
+              if (playPauseBtn) playPauseBtn.click();
+              bridge.clearTimersOnly();
+              bridge.uninstall();
+
+              if (cancelled) throw new Error('CANCELLED');
+              post({ type: 'CLS_EXPORT_PROGRESS', phase: '音声を合成中…', frame: renderedFrames, total: renderedFrames, pct: 92 });
+
+              var rawAudio = await offlineCtx.startRendering();
+              if (cancelled) throw new Error('CANCELLED');
+
+              var finalAudio = trimAudioBuffer(offlineCtx, rawAudio, renderedFrames / exportFps);
+
+              post({ type: 'CLS_EXPORT_PROGRESS', phase: 'MP4ファイルを生成中…', frame: renderedFrames, total: renderedFrames, pct: 96 });
+              await audioSource.add(finalAudio);
+              await out.finalize();
+
+              var mp4Buf = out.target.buffer;
+              post({
+                type: 'CLS_EXPORT_DONE',
+                buffer: mp4Buf,
+                audioCodec: audioCodec,
+                width: outW,
+                height: outH,
+                fps: exportFps,
+                frames: renderedFrames
+              }, [mp4Buf]);
+            } catch (err) {
+              bridge.uninstall();
+              if (err && err.message === 'CANCELLED') {
+                post({ type: 'CLS_EXPORT_CANCELLED' });
+              } else {
+                var errMsg = (err && err.message) ? err.message : String(err);
+                if (exportFps === 120 && errMsg.indexOf('120fps') === -1) {
+                  errMsg += '（120fps非対応の可能性があるため、60fpsに変更してお試しください）';
+                }
+                post({ type: 'CLS_EXPORT_ERROR', message: errMsg });
+              }
+            } finally {
+              bridge.uninstall();
+              running = false;
+            }
+          });
+
+          window.parent.postMessage({ type: 'CLS_EXPORT_IFRAME_READY' }, '*');
+          return;
+        }
+
+        /* ===================================================================
+           B. Main Editor Window: MP4 Export Orchestrator (Normal UI untouched)
+           =================================================================== */
+        var stageEl = $('stage');
+        var questionTextEl = $('questionText');
+        var mp4Modal = $('mp4ExportModal');
+        var mp4ModalTitle = $('mp4ModalTitle');
+        var mp4MethodBadge = $('mp4MethodBadge');
+        var mp4StatusText = $('mp4StatusText');
+        var mp4ProgressFill = $('mp4ProgressFill');
+        var mp4FrameText = $('mp4FrameText');
+        var mp4PercentText = $('mp4PercentText');
+        var mp4FallbackActions = $('mp4FallbackActions');
+        var mp4FallbackStartBtn = $('mp4FallbackStartBtn');
+        var cancelMp4ExportBtn = $('cancelMp4ExportBtn');
+
+        var activeExportIframe = null;
+        var activeFallbackRecorder = null;
+        var activeFallbackStream = null;
+        var activeFallbackObserver = null;
+        var mp4MessageHandler = null;
+        var iframeReadyTimeout = null;
+
+        function closeMp4Modal() {
+          if (mp4Modal) mp4Modal.classList.remove('open');
+          if (mp4FallbackActions) mp4FallbackActions.style.display = 'none';
+          if (iframeReadyTimeout) {
+            clearTimeout(iframeReadyTimeout);
+            iframeReadyTimeout = null;
+          }
+          if (mp4MessageHandler) {
+            window.removeEventListener('message', mp4MessageHandler);
+            mp4MessageHandler = null;
+          }
+          if (activeExportIframe) {
+            try { activeExportIframe.remove(); } catch (e) {}
+            activeExportIframe = null;
+          }
+        }
+
+        function updateMp4Modal(phase, frame, total, pct) {
+          if (mp4StatusText) mp4StatusText.textContent = phase;
+          if (mp4ProgressFill) mp4ProgressFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+          if (mp4FrameText) mp4FrameText.textContent = total > 0 ? (frame + ' / ' + total + ' コマ') : '準備中…';
+          if (mp4PercentText) mp4PercentText.textContent = Math.max(0, Math.min(100, pct)) + '%';
+        }
+
+        function startMethodAInIframe() {
+          var is16x9 = stageEl && stageEl.classList.contains('aspect-16-9');
+          var stageW = is16x9 ? 640 : 360;
+          var stageH = is16x9 ? 360 : 640;
+          var parentStageW = (stageEl && stageEl.clientWidth) ? stageEl.clientWidth : (is16x9 ? 560 : 377);
+          var parentQFont = 19.5;
+          try {
+            if (questionTextEl) {
+              var fs = parseFloat(window.getComputedStyle(questionTextEl).fontSize);
+              if (fs && !isNaN(fs)) parentQFont = fs;
+            }
+          } catch (e) {}
+
+          var selectedFps = getSelectedExportFps();
+          activeExportFps = selectedFps;
+          if (mp4ModalTitle) mp4ModalTitle.textContent = '💾 MP4書き出し中 (' + (is16x9 ? '1920×1080' : '1080×1920') + ' / ' + selectedFps + 'fps)';
+          if (mp4MethodBadge) mp4MethodBadge.textContent = '方式A (' + selectedFps + 'fps)';
+          if (mp4FallbackActions) mp4FallbackActions.style.display = 'none';
+          updateMp4Modal('書き出し用エンジンを起動しています…', 0, 0, 1);
+          if (mp4Modal) mp4Modal.classList.add('open');
+
+          var iframe = document.createElement('iframe');
+          iframe.src = buildExportIframeUrl();
+          iframe.style.position = 'fixed';
+          iframe.style.left = '0';
+          iframe.style.top = '0';
+          iframe.style.width = stageW + 'px';
+          iframe.style.height = stageH + 'px';
+          iframe.style.border = 'none';
+          iframe.style.opacity = '0.01';
+          iframe.style.pointerEvents = 'none';
+          iframe.style.zIndex = '-1';
+          activeExportIframe = iframe;
+
+          iframeReadyTimeout = window.setTimeout(function () {
+            if (activeExportIframe) {
+              closeMp4Modal();
+              showMp4Toast('書き出しエンジンの起動に失敗しました（GitHub Pagesまたはローカルサーバー経由で開いてください）');
+            }
+          }, 10000);
+
+          mp4MessageHandler = function (ev) {
+            if (!activeExportIframe || ev.source !== activeExportIframe.contentWindow) return;
+            var msg = ev.data;
+            if (!msg || typeof msg !== 'object') return;
+
+            if (msg.type === 'CLS_EXPORT_IFRAME_READY') {
+              if (iframeReadyTimeout) {
+                clearTimeout(iframeReadyTimeout);
+                iframeReadyTimeout = null;
+              }
+              activeExportIframe.contentWindow.postMessage({
+                type: 'CLS_EXPORT_BEGIN',
+                payload: {
+                  parentStageW: parentStageW,
+                  parentQFont: parentQFont,
+                  fps: selectedFps
+                }
+              }, '*');
+            } else if (msg.type === 'CLS_EXPORT_PROGRESS') {
+              updateMp4Modal(msg.phase, msg.frame, msg.total, msg.pct);
+            } else if (msg.type === 'CLS_EXPORT_DONE') {
+              updateMp4Modal('完了しました！ダウンロードを開始します…', msg.frames, msg.frames, 100);
+              var blob = new Blob([msg.buffer], { type: 'video/mp4' });
+              triggerBlobDownload(blob, 'mp4');
+              showMp4Toast('✓ MP4を保存しました (' + msg.width + '×' + msg.height + ' / ' + msg.fps + 'fps / ' + String(msg.audioCodec || '').toUpperCase() + ')');
+              window.setTimeout(closeMp4Modal, 450);
+            } else if (msg.type === 'CLS_EXPORT_CANCELLED') {
+              closeMp4Modal();
+              showMp4Toast('MP4書き出しをキャンセルしました');
+            } else if (msg.type === 'CLS_EXPORT_ERROR') {
+              closeMp4Modal();
+              showMp4Toast('MP4書き出しエラー: ' + msg.message);
+            }
+          };
+
+          window.addEventListener('message', mp4MessageHandler);
+          document.body.appendChild(iframe);
+        }
+
+        function stopFallbackCaptureCleanup() {
+          if (activeFallbackObserver) {
+            try { activeFallbackObserver.disconnect(); } catch (e) {}
+            activeFallbackObserver = null;
+          }
+          if (activeFallbackStream) {
+            try { activeFallbackStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            activeFallbackStream = null;
+          }
+          activeFallbackRecorder = null;
+        }
+
+        async function runMethodBFallbackCapture() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === 'undefined') {
+            closeMp4Modal();
+            showMp4Toast('この端末では「🎬 精密録画モード」＋OSの画面収録をご利用ください');
+            return;
+          }
+          try {
+            if (mp4Modal) mp4Modal.classList.remove('open');
+            var fallbackFps = getSelectedExportFps();
+            activeExportFps = fallbackFps;
+            var fallbackBitrate = fallbackFps === 120 ? 24000000 : (fallbackFps === 30 ? 10000000 : 16000000);
+            var stream = await navigator.mediaDevices.getDisplayMedia({
+              video: { frameRate: { ideal: fallbackFps, max: fallbackFps } },
+              audio: true,
+              preferCurrentTab: true,
+              selfBrowserSurface: 'include',
+              systemAudio: 'include'
+            });
+            activeFallbackStream = stream;
+
+            var vTrack = stream.getVideoTracks()[0];
+            if (vTrack && typeof CropTarget !== 'undefined' && typeof CropTarget.fromElement === 'function' && typeof vTrack.cropTo === 'function') {
+              try {
+                var target = await CropTarget.fromElement(stageEl);
+                await vTrack.cropTo(target);
+              } catch (e) {}
+            }
+
+            var mimeCandidates = [
+              'video/mp4;codecs=avc1,mp4a.40.2',
+              'video/mp4',
+              'video/webm;codecs=vp9,opus',
+              'video/webm'
+            ];
+            var mimeType = '';
+            for (var i = 0; i < mimeCandidates.length; i++) {
+              if (MediaRecorder.isTypeSupported(mimeCandidates[i])) {
+                mimeType = mimeCandidates[i];
+                break;
+              }
+            }
+            var ext = mimeType.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+            var chunks = [];
+            var mr = new MediaRecorder(stream, mimeType ? { mimeType: mimeType, videoBitsPerSecond: fallbackBitrate } : undefined);
+            activeFallbackRecorder = mr;
+
+            mr.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            mr.onstop = function () {
+              stopFallbackCaptureCleanup();
+              if (chunks.length > 0) {
+                var blob = new Blob(chunks, { type: mimeType || ('video/' + ext) });
+                triggerBlobDownload(blob, ext);
+                showMp4Toast('✓ 1ループ分の' + ext.toUpperCase() + 'を自動保存しました');
+              }
+            };
+
+            // Watch #loopCounterBadge via MutationObserver to auto-stop right at end of loop 1
+            var loopBadge = $('loopCounterBadge');
+            var restartBtn = $('restartBtn');
+            var playPauseBtn = $('playPauseBtn');
+            var stopped = false;
+
+            if (loopBadge && typeof MutationObserver !== 'undefined') {
+              activeFallbackObserver = new MutationObserver(function () {
+                if (stopped) return;
+                if (loopBadge.textContent && loopBadge.textContent.indexOf('1周目') === -1) {
+                  stopped = true;
+                  if (playPauseBtn) playPauseBtn.click();
+                  window.setTimeout(function () {
+                    if (mr && mr.state === 'recording') mr.stop();
+                  }, 100);
+                }
+              });
+              activeFallbackObserver.observe(loopBadge, { childList: true, characterData: true, subtree: true });
+            }
+
+            if (restartBtn) restartBtn.click();
+            mr.start();
+            showMp4Toast('🔴 録画中… 1ループ終了で自動保存されます');
+          } catch (e) {
+            stopFallbackCaptureCleanup();
+            showMp4Toast('録画がキャンセルされました');
+          }
+        }
+
+        function handleExportMp4Click() {
+          if (activeExportIframe || activeFallbackRecorder) return;
+          if (supportsMethodAExport()) {
+            startMethodAInIframe();
+          } else if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && typeof MediaRecorder !== 'undefined') {
+            var fSel = getSelectedExportFps();
+            if (mp4ModalTitle) mp4ModalTitle.textContent = '💾 動画書き出し（方式Bフォールバック / ' + fSel + 'fps）';
+            if (mp4MethodBadge) mp4MethodBadge.textContent = '方式B (' + fSel + 'fps)';
+            if (mp4FallbackActions) mp4FallbackActions.style.display = 'flex';
+            updateMp4Modal(
+              'お使いのブラウザは直接MP4生成（drawElementImage）に未対応のため、タブ録画方式（目標 ' + fSel + 'fps）に切り替えます。次の画面で「このタブ」を選んで共有すると、1ループ終了時に自動で保存されます。' + (fSel === 120 ? ' ※TikTok/Instagram投稿時は60fps以下へ再圧縮されます。' : ''),
+              0, 0, 0
+            );
+            if (mp4Modal) mp4Modal.classList.add('open');
+          } else {
+            showMp4Toast('このブラウザはMP4直接出力に未対応です（Chrome 157以降のPC/Android、または精密録画モードをご利用ください）');
+          }
+        }
+
+        var fpsSelEl = $('mp4FpsSelect');
+        if (fpsSelEl) {
+          try {
+            var savedFps = localStorage.getItem(EXPORT_FPS_STORAGE_KEY);
+            if (savedFps && ['30', '60', '120'].indexOf(savedFps) !== -1) {
+              fpsSelEl.value = savedFps;
+              activeExportFps = Number(savedFps);
+            }
+          } catch (e) {}
+          fpsSelEl.addEventListener('change', function () {
+            var v = normalizeExportFps(fpsSelEl.value);
+            fpsSelEl.value = String(v);
+            activeExportFps = v;
+            try { localStorage.setItem(EXPORT_FPS_STORAGE_KEY, String(v)); } catch (e) {}
+            if (v === 120) {
+              showMp4Toast('120fps（実験・PC保存用）を選択しました。SNS投稿時は60fpsが推奨最大値です。');
+            } else {
+              showMp4Toast('出力フレームレート: ' + v + 'fps に設定しました');
+            }
+          });
+        }
+
+        var btn1 = $('exportMp4Btn');
+        var btn2 = $('exportMp4HeaderBtn');
+        if (btn1) btn1.addEventListener('click', handleExportMp4Click);
+        if (btn2) btn2.addEventListener('click', handleExportMp4Click);
+        if (mp4FallbackStartBtn) mp4FallbackStartBtn.addEventListener('click', runMethodBFallbackCapture);
+        if (cancelMp4ExportBtn) {
+          cancelMp4ExportBtn.addEventListener('click', function () {
+            if (activeExportIframe && activeExportIframe.contentWindow) {
+              activeExportIframe.contentWindow.postMessage({ type: 'CLS_EXPORT_CANCEL' }, '*');
+            }
+            if (activeFallbackRecorder && activeFallbackRecorder.state === 'recording') {
+              activeFallbackRecorder.stop();
+            }
+            closeMp4Modal();
+          });
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+          try { initMp4System(); } catch (e) {}
+        });
+      } else {
+        try { initMp4System(); } catch (e) {}
+      }
     })();
   </script>
 </body>
